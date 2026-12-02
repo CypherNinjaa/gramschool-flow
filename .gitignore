@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+.env
+.env.local
+.env.*.local
+*.log
+.vercel/
+.DS_Store
+Thumbs.db
+coverage/
+n8n/.cache/

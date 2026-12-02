@@ -1,0 +1,131 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    font-family: 'Instrument Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+    background-color: #F7F4EE;
+    color: #1F1B16;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: #F7F4EE;
+    color: #1F1B16;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.6;
+  }
+
+  html[lang='hi'] body,
+  .devanagari-safe {
+    line-height: 1.68;
+  }
+
+  select {
+    height: auto !important;
+    min-height: 48px;
+    line-height: 1.5 !important;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+  }
+
+  h1,
+  h2,
+  h3 {
+    line-height: 1.35;
+    font-weight: 500;
+    color: #1F1B16;
+  }
+
+  :focus-visible {
+    outline: 2px solid #18362B;
+    outline-offset: 2px;
+  }
+}
+
+.register-sheet {
+  background-color: #FDFBF7;
+  border: 1px solid #E3DDD2;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(31, 27, 22, 0.04);
+}
+
+.register-row-divider > * + * {
+  border-top: 1px solid #E3DDD2;
+}
+
+.ledger-accent {
+  border-left: 2px solid #18362B;
+}
+
+.tabular-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.hi-leading {
+  line-height: 1.65;
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+
+.touch-target {
+  min-height: 48px;
+  min-width: 48px;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: pageEnter 280ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    font-size: 12pt !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .register-sheet {
+    border: 1px solid #999999 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}
