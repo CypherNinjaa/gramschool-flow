@@ -1,19 +1,21 @@
-# GramSchool Flow — Product Context
+# PRODUCT.md — School Studio OS
 
-## Purpose
-Offline-first bilingual (**Hindi** and **English**) classroom register, weekly lesson planner, and attendance tracker for rural Indian primary and upper-primary schools (Grades 1–8).
+## Core Identity
+**School Studio OS** is an operational School Management System engineered around precision academic scheduling, clean administrative governance, and strict Class Teacher attendance accountability.
 
-## Primary Audience
-- **Classroom Teachers:** Often managing multi-grade classrooms (e.g., Grades 1–2 Combined, Grades 4–5 Combined) on entry-level Android phones in bright daylight and intermittent 2G/3G coverage.
-- **Headmasters:** Reviewing school-wide attendance trends, following up with guardians after 3+ consecutive student absences, and auditing offline sync conflicts.
+## Roles (Admin & Teacher Only — Zero Student Login)
+1. **Admin (Top Authority)**
+   - Creates and manages Schools (name, code, board, academic session, working hours, active days Mon–Sun).
+   - Creates, edits, and deletes Classes, Subjects, and Students.
+   - Assigns at most one Class Teacher per class (and ensures any Teacher is Class Teacher of at most one class).
+   - Creates Teacher login credentials (email/ID + password), resets passwords, and controls lifecycle states (`active`, `blocked`, `deactivated`, or permanent `delete`).
+   - Builds and edits every class's weekly (`Mon`–`Sun`) calendar-dated timetable on a visual drag-and-drop canvas with real-time cross-class teacher conflict prevention and intra-class overlap blocking.
+   - Monitors real-time Attendance Compliance across all classes (who took attendance vs. who has not yet submitted) and exports Attendance & Class Schedule reports in CSV and PDF.
+2. **Teacher**
+   - Authenticates with Admin-issued credentials (blocked or deactivated accounts are immediately denied access).
+   - Views personal weekly teaching schedule across all assigned classes and subjects.
+   - **Class Teacher Rule:** Only the designated Class Teacher of a class can mark, save, or edit daily attendance for that class. Subject-only teachers cannot mark attendance.
+   - Exports own class attendance (if Class Teacher) and personal weekly schedule.
 
-## Core Workflows
-1. **Daily Roll Call (`/attendance`):** One-tap `48px` mobile attendance marking saved locally to IndexedDB (`Dexie.js`) and synced automatically via `/api/sync/batch` when signal returns.
-2. **Weekly Lesson Planning (`/lessons`):** Monday–Saturday bilingual schedules built around low-cost local classroom aids (pebbles, neem sticks, slate and chalk), with monotonic progression (`Draft -> Scheduled -> In Progress -> Completed`).
-3. **Classroom Feedback & Inbox (`/feedback`, `/notifications`):** Offline-capable teacher reflections, automated daily feedback reminders, and headmaster attendance digests.
-4. **Attendance Reports (`/analytics`):** Daily attendance trend chart, ranked class breakdown, 3+ day consecutive absence alerts with direct `tel:` guardian contact, and Excel-compatible UTF-8 CSV export.
-
-## UX & Copy Constraints
-- **Bilingual Native:** Instant `हिन्दी / EN` switching persisted locally and on the server.
-- **Plain Teacher Language:** Avoid engineering jargon (`n8n`, `webhook`, `simulated`) in visible UI copy; name actions by what teachers do (`Save`, `Sync`, `Offline test`).
-- **Devanagari Legibility:** Minimum `12px` metadata, `14–16px` body, generous `line-height: 1.65` so vowel *matras* never clip.
+## Primary Mode (Impeccable)
+**Operate** — Every screen prioritizes immediate legibility, fast execution of daily administrative workflows, unambiguous state feedback, and zero visual noise.

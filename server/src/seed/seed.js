@@ -1,499 +1,608 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import bcrypt from 'bcryptjs';
-import { connectDB, disconnectDB } from '../config/db.js';
 import { env } from '../config/env.js';
-import { AttendanceRecord } from '../models/AttendanceRecord.js';
-import { ClassRoom } from '../models/ClassRoom.js';
-import { FeedbackEntry } from '../models/FeedbackEntry.js';
-import { LessonPlan } from '../models/LessonPlan.js';
-import { ReminderLog } from '../models/ReminderLog.js';
+import { connectDB, disconnectDB } from '../config/db.js';
 import { School } from '../models/School.js';
-import { Student } from '../models/Student.js';
-import { SyncLog } from '../models/SyncLog.js';
 import { User } from '../models/User.js';
-import {
-  createHeadmasterAbsenteeAlerts,
-  detectChronicAbsentees,
-} from '../services/absenteeismDetector.js';
-import { generateFallbackLessonPlan } from '../services/lessonFallbackGenerator.js';
-import { summarizeAttendanceEntries } from '../services/syncService.js';
-import { getCurrentWeekStartIst, shiftIstDate, toIstDateString } from '../utils/dateHelpers.js';
+import { ClassRoom } from '../models/ClassRoom.js';
+import { Subject } from '../models/Subject.js';
+import { Student } from '../models/Student.js';
+import { ScheduleSlot } from '../models/ScheduleSlot.js';
+import { AttendanceRecord } from '../models/AttendanceRecord.js';
+import { validateScheduleCandidate } from '../services/scheduleConflictService.js';
+import { addDaysLocal, getLocalDateString } from '../utils/time.js';
 
-const DEMO_UDISE = '09480104201';
-const DEMO_PHONES = ['9876543210', '9876543211', '9876543200', '9876543299'];
+const OAKRIDGE_STUDENTS = {
+  'Grade 1': [
+    ['01', 'Aarav Patel', 'Rajesh Patel', '+91 98201 11001', 'male', '2019-04-12'],
+    ['02', 'Ananya Iyer', 'Subramanian Iyer', '+91 98201 11002', 'female', '2019-06-23'],
+    ['03', 'Vihaan Kulkarni', 'Prakash Kulkarni', '+91 98201 11003', 'male', '2019-02-15'],
+    ['04', 'Diya Banerjee', 'Sourav Banerjee', '+91 98201 11004', 'female', '2019-08-09'],
+    ['05', 'Kabir Malhotra', 'Nikhil Malhotra', '+91 98201 11005', 'male', '2019-01-30'],
+    ['06', 'Myra Deshmukh', 'Sanjay Deshmukh', '+91 98201 11006', 'female', '2019-11-18'],
+    ['07', 'Reyansh Gupta', 'Manoj Gupta', '+91 98201 11007', 'male', '2019-05-04'],
+    ['08', 'Ira Choudhary', 'Mahesh Choudhary', '+91 98201 11008', 'female', '2019-09-27'],
+    ['09', 'Advait Menon', 'Harish Menon', '+91 98201 11009', 'male', '2019-07-11'],
+  ],
+  'Grade 2': [
+    ['01', 'Saanvi Reddy', 'Venkat Reddy', '+91 98202 22001', 'female', '2018-03-19'],
+    ['02', 'Arjun Rao', 'Srinivas Rao', '+91 98202 22002', 'male', '2018-05-22'],
+    ['03', 'Kiara Sengupta', 'Arindam Sengupta', '+91 98202 22003', 'female', '2018-10-08'],
+    ['04', 'Vivaan Joshi', 'Deepak Joshi', '+91 98202 22004', 'male', '2018-01-14'],
+    ['05', 'Aadhya Tiwari', 'Alok Tiwari', '+91 98202 22005', 'female', '2018-07-29'],
+    ['06', 'Ishaan Bhatia', 'Tarun Bhatia', '+91 98202 22006', 'male', '2018-04-06'],
+    ['07', 'Navya Mishra', 'Rakesh Mishra', '+91 98202 22007', 'female', '2018-12-03'],
+    ['08', 'Dhruv Saxena', 'Pankaj Saxena', '+91 98202 22008', 'male', '2018-08-17'],
+    ['09', 'Meera Krishnan', 'Anand Krishnan', '+91 98202 22009', 'female', '2018-09-25'],
+  ],
+  'Grade 3': [
+    ['01', 'Rohan Chatterjee', 'Debashish Chatterjee', '+91 98203 33001', 'male', '2017-02-10'],
+    ['02', 'Pari Aggarwal', 'Sandeep Aggarwal', '+91 98203 33002', 'female', '2017-06-14'],
+    ['03', 'Atharv Sinha', 'Vivek Sinha', '+91 98203 33003', 'male', '2017-09-05'],
+    ['04', 'Zoya Khan', 'Imran Khan', '+91 98203 33004', 'female', '2017-11-21'],
+    ['05', 'Pranav Pillai', 'Ramesh Pillai', '+91 98203 33005', 'male', '2017-03-28'],
+    ['06', 'Riya Chauhan', 'Devendra Chauhan', '+91 98203 33006', 'female', '2017-07-16'],
+    ['07', 'Yashwant Gowda', 'Naveen Gowda', '+91 98203 33007', 'male', '2017-01-09'],
+    ['08', 'Tara Nambiar', 'Sunil Nambiar', '+91 98203 33008', 'female', '2017-05-30'],
+    ['09', 'Siddharth Bose', 'Kunal Bose', '+91 98203 33009', 'male', '2017-10-12'],
+  ],
+  'Grade 4': [
+    ['01', 'Devansh Tripathi', 'Ashok Tripathi', '+91 98204 44001', 'male', '2016-04-03'],
+    ['02', 'Nitya Subramanian', 'Karthik Subramanian', '+91 98204 44002', 'female', '2016-08-18'],
+    ['03', 'Krish Mehta', 'Hitesh Mehta', '+91 98204 44003', 'male', '2016-01-24'],
+    ['04', 'Aarohi Pawar', 'Ganesh Pawar', '+91 98204 44004', 'female', '2016-06-09'],
+    ['05', 'Shaurya Gill', 'Harpreet Gill', '+91 98204 44005', 'male', '2016-11-15'],
+    ['06', 'Anvi Dubey', 'Prashant Dubey', '+91 98204 44006', 'female', '2016-03-27'],
+    ['07', 'Rudra Pandey', 'Vinod Pandey', '+91 98204 44007', 'male', '2016-09-11'],
+    ['08', 'Kavya Hegde', 'Suresh Hegde', '+91 98204 44008', 'female', '2016-07-07'],
+    ['09', 'Samarth Bhardwaj', 'Ajay Bhardwaj', '+91 98204 44009', 'male', '2016-12-20'],
+  ],
+};
 
-/**
- * Idempotently seed realistic rural Uttar Pradesh school demo data into MongoDB.
- */
-export async function seedDatabase() {
-  const existingSchool = await School.findOne({ udiseCode: DEMO_UDISE }).lean();
-  if (existingSchool) {
-    const sId = existingSchool._id;
-    await Promise.all([
-      AttendanceRecord.deleteMany({ schoolId: sId }),
-      FeedbackEntry.deleteMany({ schoolId: sId }),
-      LessonPlan.deleteMany({ schoolId: sId }),
-      ReminderLog.deleteMany({ schoolId: sId }),
-      SyncLog.deleteMany({ schoolId: sId }),
-      Student.deleteMany({ schoolId: sId }),
-      ClassRoom.deleteMany({ schoolId: sId }),
-      User.deleteMany({ $or: [{ schoolId: sId }, { phone: { $in: DEMO_PHONES } }] }),
-    ]);
-    await School.deleteOne({ _id: sId });
-  } else {
-    await User.deleteMany({ phone: { $in: DEMO_PHONES } });
-  }
+const RIVERDALE_STUDENTS = [
+  ['01', 'Nikhil Verma', 'Ramesh Verma', '+91 98301 55001', 'male', '2019-03-11'],
+  ['02', 'Shreya Sen', 'Pradeep Sen', '+91 98301 55002', 'female', '2019-05-19'],
+  ['03', 'Aryan Thakur', 'Mohit Thakur', '+91 98301 55003', 'male', '2019-08-02'],
+  ['04', 'Pooja Mahajan', 'Sunil Mahajan', '+91 98301 55004', 'female', '2019-10-14'],
+  ['05', 'Karan Shetty', 'Rajan Shetty', '+91 98301 55005', 'male', '2019-01-28'],
+];
 
-  // 1. Create School
-  const school = await School.create({
-    name: {
-      en: 'Prathmik Vidyalaya Rampur',
-      hi: 'प्राथमिक विद्यालय रामपुर',
-    },
-    udiseCode: DEMO_UDISE,
-    village: 'Rampur',
-    block: 'Masauli',
-    district: 'Barabanki',
-    state: 'Uttar Pradesh',
-    academicYear: '2026-27',
+function buildDeterministicAttendance(students, dayOffset, classIndex) {
+  const entries = students.map((student, idx) => {
+    const marker = (idx + dayOffset * 3 + classIndex * 2) % 9;
+    let status = 'present';
+    let note = '';
+    if (marker === 7) {
+      status = 'absent';
+      note = 'Informed absence by guardian';
+    } else if (marker === 8) {
+      status = 'late';
+      note = 'Arrived 10 mins late';
+    }
+    return {
+      studentId: student._id,
+      status,
+      note,
+    };
   });
 
-  // 2. Create 4 Users (2 teachers, 1 headmaster, 1 admin)
-  const [teacherPasswordHash, headmasterPasswordHash, adminPasswordHash] = await Promise.all([
-    bcrypt.hash('Teacher@123', 10),
-    bcrypt.hash('Headmaster@123', 10),
-    bcrypt.hash('Admin@123', 10),
-  ]);
-
-  const [sunita, rajesh, mahendra] = await User.create([
-    {
-      schoolId: school._id,
-      name: 'Sunita Devi',
-      phone: '9876543210',
-      passwordHash: teacherPasswordHash,
-      role: 'teacher',
-      preferredLanguage: 'hi',
-      telegramChatId: '',
+  const summary = entries.reduce(
+    (acc, entry) => {
+      acc.total += 1;
+      acc[entry.status] += 1;
+      return acc;
     },
-    {
-      schoolId: school._id,
-      name: 'Rajesh Verma',
-      phone: '9876543211',
-      passwordHash: teacherPasswordHash,
-      role: 'teacher',
-      preferredLanguage: 'en',
-      telegramChatId: '',
-    },
-    {
-      schoolId: school._id,
-      name: 'Dr. Mahendra Singh',
-      phone: '9876543200',
-      passwordHash: headmasterPasswordHash,
-      role: 'headmaster',
-      preferredLanguage: 'hi',
-      telegramChatId: '',
-    },
-    {
-      schoolId: school._id,
-      name: 'Anjali Sharma',
-      phone: '9876543299',
-      passwordHash: adminPasswordHash,
-      role: 'admin',
-      preferredLanguage: 'en',
-      telegramChatId: '',
-    },
-  ]);
-
-  // 3. Create 3 Classes (including Grades 4-5 Combined multi-grade)
-  const [class12, class3, class45] = await ClassRoom.create([
-    {
-      schoolId: school._id,
-      name: {
-        en: 'Grades 1–2 Combined',
-        hi: 'कक्षा 1–2 संयुक्त',
-      },
-      grade: 1,
-      isMultiGrade: true,
-      gradesCovered: [1, 2],
-      subjects: [
-        { en: 'Hindi', hi: 'हिन्दी' },
-        { en: 'Mathematics', hi: 'गणित' },
-        { en: 'English', hi: 'अंग्रेज़ी' },
-      ],
-      primaryTeacherId: sunita._id,
-    },
-    {
-      schoolId: school._id,
-      name: {
-        en: 'Grade 3',
-        hi: 'कक्षा 3',
-      },
-      grade: 3,
-      isMultiGrade: false,
-      gradesCovered: [3],
-      subjects: [
-        { en: 'EVS', hi: 'पर्यावरण अध्ययन' },
-        { en: 'Mathematics', hi: 'गणित' },
-        { en: 'Hindi', hi: 'हिन्दी' },
-      ],
-      primaryTeacherId: rajesh._id,
-    },
-    {
-      schoolId: school._id,
-      name: {
-        en: 'Grades 4–5 Combined',
-        hi: 'कक्षा 4–5 संयुक्त',
-      },
-      grade: 4,
-      isMultiGrade: true,
-      gradesCovered: [4, 5],
-      subjects: [
-        { en: 'Mathematics', hi: 'गणित' },
-        { en: 'Science', hi: 'विज्ञान' },
-        { en: 'Hindi', hi: 'हिन्दी' },
-        { en: 'English', hi: 'अंग्रेज़ी' },
-      ],
-      primaryTeacherId: sunita._id,
-    },
-  ]);
-
-  sunita.assignedClassIds = [class12._id, class45._id];
-  rajesh.assignedClassIds = [class3._id];
-  mahendra.assignedClassIds = [class12._id, class3._id, class45._id];
-  await Promise.all([sunita.save(), rajesh.save(), mahendra.save()]);
-
-  // 4. Create 24 Realistic Rural Students (8 per class)
-  const studentSeedRows = [
-    // Class 1-2 Combined (8 students)
-    { classId: class12._id, grade: 1, rollNo: 1, name: 'Aarav Patel', guardianName: 'Ramesh Patel', guardianPhone: '9415011201', preferredLanguage: 'hi' },
-    { classId: class12._id, grade: 1, rollNo: 2, name: 'Kavya Kumari', guardianName: 'Suresh Prasad', guardianPhone: '9415011202', preferredLanguage: 'hi' },
-    { classId: class12._id, grade: 1, rollNo: 3, name: 'Anshul Verma', guardianName: 'Dinesh Verma', guardianPhone: '9415011203', preferredLanguage: 'hi' },
-    { classId: class12._id, grade: 1, rollNo: 4, name: 'Gudiya Devi', guardianName: 'Mohan Lal', guardianPhone: '9415011204', preferredLanguage: 'hi' },
-    { classId: class12._id, grade: 2, rollNo: 5, name: 'Shivam Nishad', guardianName: 'Brijesh Nishad', guardianPhone: '9415011205', preferredLanguage: 'hi' },
-    { classId: class12._id, grade: 2, rollNo: 6, name: 'Neha Gautam', guardianName: 'Ramu Gautam', guardianPhone: '9415011206', preferredLanguage: 'hi' },
-    { classId: class12._id, grade: 2, rollNo: 7, name: 'Vivek Kumar', guardianName: 'Harish Kumar', guardianPhone: '9415011207', preferredLanguage: 'en' },
-    { classId: class12._id, grade: 2, rollNo: 8, name: 'Pooja Rawat', guardianName: 'Prem Rawat', guardianPhone: '9415011208', preferredLanguage: 'hi' },
-
-    // Class 3 (8 students)
-    { classId: class3._id, grade: 3, rollNo: 1, name: 'Aditya Tiwari', guardianName: 'Kamlesh Tiwari', guardianPhone: '9415022301', preferredLanguage: 'hi' },
-    { classId: class3._id, grade: 3, rollNo: 2, name: 'Khushi Chauhan', guardianName: 'Rajpal Chauhan', guardianPhone: '9415022302', preferredLanguage: 'hi' },
-    { classId: class3._id, grade: 3, rollNo: 3, name: 'Satyam Pal', guardianName: 'Jagdish Pal', guardianPhone: '9415022303', preferredLanguage: 'hi' },
-    { classId: class3._id, grade: 3, rollNo: 4, name: 'Muskan Bano', guardianName: 'Salim Ansari', guardianPhone: '9415022304', preferredLanguage: 'hi' },
-    { classId: class3._id, grade: 3, rollNo: 5, name: 'Priya Maurya', guardianName: 'Santosh Maurya', guardianPhone: '9415022305', preferredLanguage: 'hi' }, // Chronic absentee #1 (4 days)
-    { classId: class3._id, grade: 3, rollNo: 6, name: 'Deepak Kashyap', guardianName: 'Ashok Kashyap', guardianPhone: '9415022306', preferredLanguage: 'en' },
-    { classId: class3._id, grade: 3, rollNo: 7, name: 'Roshni Devi', guardianName: 'Vinod Kumar', guardianPhone: '9415022307', preferredLanguage: 'hi' },
-    { classId: class3._id, grade: 3, rollNo: 8, name: 'Arjun Shukla', guardianName: 'Manoj Shukla', guardianPhone: '9415022308', preferredLanguage: 'hi' },
-
-    // Class 4-5 Combined (8 students)
-    { classId: class45._id, grade: 4, rollNo: 1, name: 'Ananya Mishra', guardianName: 'Pankaj Mishra', guardianPhone: '9415033401', preferredLanguage: 'hi' },
-    { classId: class45._id, grade: 4, rollNo: 2, name: 'Karan Lodhi', guardianName: 'Raju Lodhi', guardianPhone: '9415033402', preferredLanguage: 'hi' },
-    { classId: class45._id, grade: 4, rollNo: 3, name: 'Rohan Yadav', guardianName: 'Ramsevak Yadav', guardianPhone: '9415033403', preferredLanguage: 'hi' }, // Chronic absentee #2 (3 days)
-    { classId: class45._id, grade: 4, rollNo: 4, name: 'Suman Kori', guardianName: 'Bhagwan Das', guardianPhone: '9415033404', preferredLanguage: 'hi' },
-    { classId: class45._id, grade: 5, rollNo: 5, name: 'Nikhil Srivastava', guardianName: 'Alok Srivastava', guardianPhone: '9415033405', preferredLanguage: 'en' },
-    { classId: class45._id, grade: 5, rollNo: 6, name: 'Meera Awasthi', guardianName: 'Omprakash Awasthi', guardianPhone: '9415033406', preferredLanguage: 'hi' },
-    { classId: class45._id, grade: 5, rollNo: 7, name: 'Suraj Kanaujia', guardianName: 'Mahesh Kanaujia', guardianPhone: '9415033407', preferredLanguage: 'hi' },
-    { classId: class45._id, grade: 5, rollNo: 8, name: 'Lakshmi Bharti', guardianName: 'Shyamlal Bharti', guardianPhone: '9415033408', preferredLanguage: 'hi' },
-  ];
-
-  const students = await Student.create(
-    studentSeedRows.map((row) => ({
-      schoolId: school._id,
-      ...row,
-    }))
+    { total: 0, present: 0, absent: 0, late: 0 }
   );
 
-  const studentsByClass = {
-    [String(class12._id)]: students.filter((s) => String(s.classId) === String(class12._id)),
-    [String(class3._id)]: students.filter((s) => String(s.classId) === String(class3._id)),
-    [String(class45._id)]: students.filter((s) => String(s.classId) === String(class45._id)),
-  };
+  return { entries, summary };
+}
 
-  // 5. Create Weekly Bilingual Lesson Plans
-  const weekStartDate = getCurrentWeekStartIst();
+export async function seedDatabase(uri = env.mongodbUri) {
+  await connectDB(uri);
 
-  const planMath45 = generateFallbackLessonPlan({
-    classRoom: class45,
-    weekStartDate,
-    subject: { en: 'Mathematics', hi: 'गणित' },
-    curriculumUnit: { en: 'Fractions & Place Value', hi: 'भिन्न और स्थानीय मान' },
-    focusNotes: 'Use roti/paper strips and 10-stick bundles for Grade 4 & 5 differentiation',
-  });
+  await Promise.all([
+    AttendanceRecord.deleteMany({}),
+    ScheduleSlot.deleteMany({}),
+    Student.deleteMany({}),
+    ClassRoom.deleteMany({}),
+    Subject.deleteMany({}),
+    User.deleteMany({}),
+    School.deleteMany({}),
+  ]);
 
-  const planHindi12 = generateFallbackLessonPlan({
-    classRoom: class12,
-    weekStartDate,
-    subject: { en: 'Hindi', hi: 'हिन्दी' },
-    curriculumUnit: { en: 'Matra Gyan & Village Stories', hi: 'मात्रा ज्ञान और गाँव की कहानियाँ' },
-    focusNotes: 'Sand-tray writing for Grade 1, word cards for Grade 2',
-  });
+  await Promise.all([
+    School.syncIndexes(),
+    User.syncIndexes(),
+    ClassRoom.syncIndexes(),
+    Subject.syncIndexes(),
+    Student.syncIndexes(),
+    ScheduleSlot.syncIndexes(),
+    AttendanceRecord.syncIndexes(),
+  ]);
 
-  const planEvs3 = generateFallbackLessonPlan({
-    classRoom: class3,
-    weekStartDate,
-    subject: { en: 'EVS', hi: 'पर्यावरण अध्ययन' },
-    curriculumUnit: { en: 'Clean Water & Local Plants', hi: 'स्वच्छ जल और स्थानीय पौधे' },
-    focusNotes: 'Hands-on leaf flashcards and handwashing drill',
-  });
-
-  const planScience45 = generateFallbackLessonPlan({
-    classRoom: class45,
-    weekStartDate,
-    subject: { en: 'Science', hi: 'विज्ञान' },
-    curriculumUnit: { en: 'Water Filtration & Parts of a Plant', hi: 'जल छनन और पौधे के भाग' },
-  });
-
-  const [lessonMath45, lessonHindi12, lessonEvs3, lessonScience45] = await LessonPlan.create([
+  // 1. Schools
+  const [oakridge, riverdale] = await School.create([
     {
-      schoolId: school._id,
-      classId: class45._id,
-      teacherId: sunita._id,
-      ...planMath45,
-      status: 'in_progress',
+      name: 'Oakridge Academy',
+      code: 'OAK-2026',
+      address: '42 Vidya Vihar Marg, Sector 14, Pune, Maharashtra',
+      board: 'CBSE',
+      academicSession: '2026-27',
+      workStartTime: '08:00',
+      workEndTime: '15:00',
+      defaultSlotMinutes: 60,
+      activeDays: [0, 1, 2, 3, 4, 5, 6],
+      phone: '+91 20 2645 8100',
+      email: 'office@oakridge.edu',
     },
     {
-      schoolId: school._id,
-      classId: class12._id,
-      teacherId: sunita._id,
-      ...planHindi12,
-      status: 'completed',
-      completedAt: new Date(),
-    },
-    {
-      schoolId: school._id,
-      classId: class3._id,
-      teacherId: rajesh._id,
-      ...planEvs3,
-      status: 'scheduled',
-    },
-    {
-      schoolId: school._id,
-      classId: class45._id,
-      teacherId: sunita._id,
-      ...planScience45,
-      status: 'scheduled',
+      name: 'Riverdale Public School',
+      code: 'RIV-2026',
+      address: '18 Riverfront Avenue, Civil Lines, Jaipur, Rajasthan',
+      board: 'CBSE',
+      academicSession: '2026-27',
+      workStartTime: '08:00',
+      workEndTime: '15:00',
+      defaultSlotMinutes: 60,
+      activeDays: [0, 1, 2, 3, 4, 5, 6],
+      phone: '+91 141 270 4200',
+      email: 'office@riverdale.edu',
     },
   ]);
 
-  // 6. Create 5 Days of Historical Attendance (including 2 chronic absentees >= 3 consecutive days)
-  const last5Dates = [-4, -3, -2, -1, 0].map((offset) => shiftIstDate(offset));
-  const attendanceDocsToCreate = [];
+  // 2. Subjects
+  const oakSubjectsList = await Subject.create([
+    {
+      schoolId: oakridge._id,
+      name: 'Mathematics',
+      code: 'MTH-101',
+      colorToken: 'cobalt',
+      weeklyTargetPeriods: 6,
+    },
+    {
+      schoolId: oakridge._id,
+      name: 'Science',
+      code: 'SCI-102',
+      colorToken: 'teal',
+      weeklyTargetPeriods: 5,
+    },
+    {
+      schoolId: oakridge._id,
+      name: 'English',
+      code: 'ENG-103',
+      colorToken: 'plum',
+      weeklyTargetPeriods: 5,
+    },
+    {
+      schoolId: oakridge._id,
+      name: 'Social Studies',
+      code: 'SST-104',
+      colorToken: 'ochre',
+      weeklyTargetPeriods: 4,
+    },
+    {
+      schoolId: oakridge._id,
+      name: 'Computer Science',
+      code: 'CSC-105',
+      colorToken: 'forest',
+      weeklyTargetPeriods: 4,
+    },
+    {
+      schoolId: oakridge._id,
+      name: 'Hindi',
+      code: 'HIN-106',
+      colorToken: 'coral',
+      weeklyTargetPeriods: 4,
+    },
+  ]);
 
-  for (let dayIdx = 0; dayIdx < last5Dates.length; dayIdx += 1) {
-    const dateStr = last5Dates[dayIdx];
-    const deviceTs = new Date(`${dateStr}T09:15:00+05:30`);
+  const oakSubjects = Object.fromEntries(oakSubjectsList.map((s) => [s.code, s]));
 
-    // Class 1-2 Combined
-    const entries12 = studentsByClass[String(class12._id)].map((st, idx) => {
-      let status = 'present';
-      if (dayIdx === 1 && idx === 3) status = 'absent';
-      if (dayIdx === 3 && idx === 6) status = 'late';
-      return { studentId: st._id, status, note: '' };
-    });
-    attendanceDocsToCreate.push({
-      schoolId: school._id,
-      classId: class12._id,
-      markedBy: sunita._id,
-      date: dateStr,
-      entries: entries12,
-      summary: summarizeAttendanceEntries(entries12),
-      deviceTimestamp: deviceTs,
-      syncedAt: deviceTs,
-    });
+  const [rivMath, rivEnglish] = await Subject.create([
+    {
+      schoolId: riverdale._id,
+      name: 'Mathematics',
+      code: 'MTH-201',
+      colorToken: 'cobalt',
+      weeklyTargetPeriods: 5,
+    },
+    {
+      schoolId: riverdale._id,
+      name: 'English',
+      code: 'ENG-202',
+      colorToken: 'plum',
+      weeklyTargetPeriods: 5,
+    },
+  ]);
 
-    // Class 3 — Priya Maurya (rollNo 5, idx 4) absent on last 4 consecutive days (dayIdx 1,2,3,4)
-    const entries3 = studentsByClass[String(class3._id)].map((st, idx) => {
-      let status = 'present';
-      let note = '';
-      if (idx === 4 && dayIdx >= 1) {
-        status = 'absent';
-        note = 'Fever / बुखार के कारण अनुपस्थित';
-      } else if (dayIdx === 0 && idx === 2) {
-        status = 'half_day';
-      } else if (dayIdx === 2 && idx === 7) {
-        status = 'late';
+  // 3. Users (Admin + Teachers + Default Student Hash)
+  const [adminPasswordHash, teacherPasswordHash, studentPasswordHash] = await Promise.all([
+    bcrypt.hash('Admin@123', 10),
+    bcrypt.hash('Teacher@123', 10),
+    bcrypt.hash('Student@123', 10),
+  ]);
+
+  const admin = await User.create({
+    schoolId: oakridge._id,
+    fullName: 'Dr. Kavita Deshpande',
+    email: 'admin@oakridge.edu',
+    employeeCode: 'ADM-001',
+    passwordHash: adminPasswordHash,
+    role: 'admin',
+    status: 'active',
+    phone: '+91 98200 00001',
+    specialization: 'School Administration',
+  });
+
+  const oakTeachersList = await User.create([
+    {
+      schoolId: oakridge._id,
+      fullName: 'Rohan Sharma',
+      email: 'rohan.sharma@oakridge.edu',
+      employeeCode: 'TCH-101',
+      passwordHash: teacherPasswordHash,
+      role: 'teacher',
+      status: 'active',
+      phone: '+91 98200 10101',
+      specialization: 'Mathematics',
+      subjectIds: [oakSubjects['MTH-101']._id],
+    },
+    {
+      schoolId: oakridge._id,
+      fullName: 'Priya Nair',
+      email: 'priya.nair@oakridge.edu',
+      employeeCode: 'TCH-102',
+      passwordHash: teacherPasswordHash,
+      role: 'teacher',
+      status: 'active',
+      phone: '+91 98200 10102',
+      specialization: 'English',
+      subjectIds: [oakSubjects['ENG-103']._id],
+    },
+    {
+      schoolId: oakridge._id,
+      fullName: 'Amit Verma',
+      email: 'amit.verma@oakridge.edu',
+      employeeCode: 'TCH-103',
+      passwordHash: teacherPasswordHash,
+      role: 'teacher',
+      status: 'active',
+      phone: '+91 98200 10103',
+      specialization: 'Science',
+      subjectIds: [oakSubjects['SCI-102']._id],
+    },
+    {
+      schoolId: oakridge._id,
+      fullName: 'Neha Kapoor',
+      email: 'neha.kapoor@oakridge.edu',
+      employeeCode: 'TCH-104',
+      passwordHash: teacherPasswordHash,
+      role: 'teacher',
+      status: 'active',
+      phone: '+91 98200 10104',
+      specialization: 'Social Studies',
+      subjectIds: [oakSubjects['SST-104']._id],
+    },
+    {
+      schoolId: oakridge._id,
+      fullName: 'Vikram Joshi',
+      email: 'vikram.joshi@oakridge.edu',
+      employeeCode: 'TCH-105',
+      passwordHash: teacherPasswordHash,
+      role: 'teacher',
+      status: 'active',
+      phone: '+91 98200 10105',
+      specialization: 'Computer Science',
+      subjectIds: [oakSubjects['CSC-105']._id],
+    },
+    {
+      schoolId: oakridge._id,
+      fullName: 'Meera Das',
+      email: 'meera.das@oakridge.edu',
+      employeeCode: 'TCH-106',
+      passwordHash: teacherPasswordHash,
+      role: 'teacher',
+      status: 'active',
+      phone: '+91 98200 10106',
+      specialization: 'Hindi',
+      subjectIds: [oakSubjects['HIN-106']._id],
+    },
+  ]);
+
+  const oakTeachers = Object.fromEntries(oakTeachersList.map((t) => [t.employeeCode, t]));
+
+  const rivTeacher = await User.create({
+    schoolId: riverdale._id,
+    fullName: 'Suresh Menon',
+    email: 'suresh.menon@riverdale.edu',
+    employeeCode: 'RIV-101',
+    passwordHash: teacherPasswordHash,
+    role: 'teacher',
+    status: 'active',
+    phone: '+91 98300 20101',
+    specialization: 'Mathematics & English',
+    subjectIds: [rivMath._id, rivEnglish._id],
+  });
+
+  // 4. Classes
+  const [grade1, grade2, grade3, grade4] = await ClassRoom.create([
+    {
+      schoolId: oakridge._id,
+      name: 'Grade 1',
+      section: 'A',
+      roomNumber: '101',
+      academicYear: '2026-27',
+      classTeacherId: oakTeachers['TCH-101']._id,
+    },
+    {
+      schoolId: oakridge._id,
+      name: 'Grade 2',
+      section: 'A',
+      roomNumber: '102',
+      academicYear: '2026-27',
+      classTeacherId: oakTeachers['TCH-102']._id,
+    },
+    {
+      schoolId: oakridge._id,
+      name: 'Grade 3',
+      section: 'A',
+      roomNumber: '201',
+      academicYear: '2026-27',
+      classTeacherId: oakTeachers['TCH-103']._id,
+    },
+    {
+      schoolId: oakridge._id,
+      name: 'Grade 4',
+      section: 'A',
+      roomNumber: '202',
+      academicYear: '2026-27',
+      classTeacherId: oakTeachers['TCH-104']._id,
+    },
+  ]);
+
+  const rivGrade1 = await ClassRoom.create({
+    schoolId: riverdale._id,
+    name: 'Grade 1',
+    section: 'A',
+    roomNumber: 'R-101',
+    academicYear: '2026-27',
+    classTeacherId: rivTeacher._id,
+  });
+
+  // 5. Students
+  const oakClassesByName = {
+    'Grade 1': grade1,
+    'Grade 2': grade2,
+    'Grade 3': grade3,
+    'Grade 4': grade4,
+  };
+
+  const studentsByClassId = new Map();
+  for (const [gradeName, roster] of Object.entries(OAKRIDGE_STUDENTS)) {
+    const cls = oakClassesByName[gradeName];
+    const gradeCode = `${cls.name}${cls.section}`.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    const docs = await Student.create(
+      roster.map(([rollNumber, fullName, guardianName, guardianPhone, gender, dateOfBirth]) => {
+        const studentCode = `OAK-${gradeCode}-${rollNumber}`;
+        const firstSlug = fullName.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '');
+        return {
+          schoolId: oakridge._id,
+          classId: cls._id,
+          rollNumber,
+          studentCode,
+          email: `${firstSlug}.${gradeCode.toLowerCase()}${rollNumber}@oakridge.edu`,
+          passwordHash: studentPasswordHash,
+          fullName,
+          guardianName,
+          guardianPhone,
+          gender,
+          dateOfBirth,
+          status: 'active',
+        };
+      })
+    );
+    studentsByClassId.set(String(cls._id), docs);
+  }
+
+  const rivStudents = await Student.create(
+    RIVERDALE_STUDENTS.map(
+      ([rollNumber, fullName, guardianName, guardianPhone, gender, dateOfBirth]) => {
+        const firstSlug = fullName.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '');
+        return {
+          schoolId: riverdale._id,
+          classId: rivGrade1._id,
+          rollNumber,
+          studentCode: `RIV-GRADE1A-${rollNumber}`,
+          email: `${firstSlug}.r1a${rollNumber}@riverdale.edu`,
+          passwordHash: studentPasswordHash,
+          fullName,
+          guardianName,
+          guardianPhone,
+          gender,
+          dateOfBirth,
+          status: 'active',
+        };
       }
-      return { studentId: st._id, status, note };
-    });
-    attendanceDocsToCreate.push({
-      schoolId: school._id,
-      classId: class3._id,
-      markedBy: rajesh._id,
-      date: dateStr,
-      entries: entries3,
-      summary: summarizeAttendanceEntries(entries3),
-      deviceTimestamp: deviceTs,
-      syncedAt: deviceTs,
+    )
+  );
+  studentsByClassId.set(String(rivGrade1._id), rivStudents);
+
+  // 6. Conflict-free Weekly Timetable (24 Oakridge slots Mon-Sat + 2 Riverdale slots)
+  const oakSlotsPlan = [
+    // Monday (0) — Rohan Sharma in Grade 1-A 09:00-10:00 and Grade 2-A 10:00-11:00
+    { cls: grade1, teacher: 'TCH-101', subject: 'MTH-101', day: 0, start: '09:00', end: '10:00', notes: 'Number sense & addition' },
+    { cls: grade1, teacher: 'TCH-102', subject: 'ENG-103', day: 0, start: '10:00', end: '11:00', notes: 'Phonics & reading circle' },
+    { cls: grade2, teacher: 'TCH-103', subject: 'SCI-102', day: 0, start: '09:00', end: '10:00', notes: 'Plants & habitats' },
+    { cls: grade2, teacher: 'TCH-101', subject: 'MTH-101', day: 0, start: '10:00', end: '11:00', notes: 'Place value workshop' },
+    { cls: grade3, teacher: 'TCH-104', subject: 'SST-104', day: 0, start: '09:00', end: '10:00', notes: 'Maps & directions' },
+    { cls: grade4, teacher: 'TCH-105', subject: 'CSC-105', day: 0, start: '11:00', end: '12:00', room: 'Lab 1', notes: 'Scratch logic blocks' },
+
+    // Tuesday (1)
+    { cls: grade1, teacher: 'TCH-106', subject: 'HIN-106', day: 1, start: '09:00', end: '10:00', notes: 'Varnamala practice' },
+    { cls: grade2, teacher: 'TCH-102', subject: 'ENG-103', day: 1, start: '09:00', end: '10:00', notes: 'Grammar & comprehension' },
+    { cls: grade3, teacher: 'TCH-103', subject: 'SCI-102', day: 1, start: '10:00', end: '11:00', notes: 'States of matter lab' },
+    { cls: grade4, teacher: 'TCH-101', subject: 'MTH-101', day: 1, start: '10:00', end: '11:00', notes: 'Fractions & decimals' },
+
+    // Wednesday (2)
+    { cls: grade1, teacher: 'TCH-103', subject: 'SCI-102', day: 2, start: '10:00', end: '11:00', notes: 'Five senses exploration' },
+    { cls: grade2, teacher: 'TCH-105', subject: 'CSC-105', day: 2, start: '11:00', end: '12:00', room: 'Lab 1', notes: 'Keyboarding basics' },
+    { cls: grade3, teacher: 'TCH-101', subject: 'MTH-101', day: 2, start: '09:00', end: '10:00', notes: 'Multiplication tables' },
+    { cls: grade4, teacher: 'TCH-104', subject: 'SST-104', day: 2, start: '09:00', end: '10:00', notes: 'Indian rivers & plains' },
+
+    // Thursday (3)
+    { cls: grade1, teacher: 'TCH-105', subject: 'CSC-105', day: 3, start: '11:00', end: '12:00', room: 'Lab 1', notes: 'Mouse & drawing lab' },
+    { cls: grade2, teacher: 'TCH-106', subject: 'HIN-106', day: 3, start: '10:00', end: '11:00', notes: 'Story recitation' },
+    { cls: grade3, teacher: 'TCH-102', subject: 'ENG-103', day: 3, start: '10:00', end: '11:00', notes: 'Creative writing' },
+    { cls: grade4, teacher: 'TCH-103', subject: 'SCI-102', day: 3, start: '11:00', end: '12:00', notes: 'Solar system project' },
+
+    // Friday (4)
+    { cls: grade1, teacher: 'TCH-104', subject: 'SST-104', day: 4, start: '09:00', end: '10:00', notes: 'My neighborhood' },
+    { cls: grade2, teacher: 'TCH-103', subject: 'SCI-102', day: 4, start: '10:00', end: '11:00', notes: 'Water cycle diagram' },
+    { cls: grade3, teacher: 'TCH-106', subject: 'HIN-106', day: 4, start: '11:00', end: '12:00', notes: 'Grammar & dictation' },
+    { cls: grade4, teacher: 'TCH-102', subject: 'ENG-103', day: 4, start: '09:00', end: '10:00', notes: 'Poetry & vocabulary' },
+
+    // Saturday (5)
+    { cls: grade3, teacher: 'TCH-105', subject: 'CSC-105', day: 5, start: '09:00', end: '10:00', room: 'Lab 1', notes: 'Digital safety & typing' },
+    { cls: grade4, teacher: 'TCH-106', subject: 'HIN-106', day: 5, start: '10:00', end: '11:00', notes: 'Essay workshop' },
+  ];
+
+  for (const item of oakSlotsPlan) {
+    const validated = await validateScheduleCandidate({
+      schoolId: String(oakridge._id),
+      classId: String(item.cls._id),
+      teacherId: String(oakTeachers[item.teacher]._id),
+      subjectId: String(oakSubjects[item.subject]._id),
+      dayOfWeek: item.day,
+      startTime: item.start,
+      endTime: item.end,
     });
 
-    // Class 4-5 Combined — Rohan Yadav (rollNo 3, idx 2) absent on last 3 consecutive days (dayIdx 2,3,4)
-    const entries45 = studentsByClass[String(class45._id)].map((st, idx) => {
-      let status = 'present';
-      let note = '';
-      if (idx === 2 && dayIdx >= 2) {
-        status = 'absent';
-        note = 'Helping family during harvest / फसल कटाई में घर पर';
-      } else if (dayIdx === 1 && idx === 5) {
-        status = 'absent';
-      } else if (dayIdx === 4 && idx === 0) {
-        status = 'late';
-      }
-      return { studentId: st._id, status, note };
-    });
-    attendanceDocsToCreate.push({
-      schoolId: school._id,
-      classId: class45._id,
-      markedBy: sunita._id,
-      date: dateStr,
-      entries: entries45,
-      summary: summarizeAttendanceEntries(entries45),
-      deviceTimestamp: deviceTs,
-      syncedAt: deviceTs,
+    await ScheduleSlot.create({
+      schoolId: oakridge._id,
+      classId: item.cls._id,
+      teacherId: oakTeachers[item.teacher]._id,
+      subjectId: oakSubjects[item.subject]._id,
+      dayOfWeek: item.day,
+      startTime: item.start,
+      endTime: item.end,
+      startMin: validated.startMin,
+      endMin: validated.endMin,
+      room: item.room || item.cls.roomNumber,
+      notes: item.notes,
     });
   }
 
-  await AttendanceRecord.create(attendanceDocsToCreate);
+  // Riverdale sample slots
+  const rivSlots = [
+    { subject: rivMath, day: 0, start: '09:00', end: '10:00', notes: 'Foundation numeracy' },
+    { subject: rivEnglish, day: 1, start: '10:00', end: '11:00', notes: 'Reading fluency' },
+  ];
+  for (const item of rivSlots) {
+    const validated = await validateScheduleCandidate({
+      schoolId: String(riverdale._id),
+      classId: String(rivGrade1._id),
+      teacherId: String(rivTeacher._id),
+      subjectId: String(item.subject._id),
+      dayOfWeek: item.day,
+      startTime: item.start,
+      endTime: item.end,
+    });
+    await ScheduleSlot.create({
+      schoolId: riverdale._id,
+      classId: rivGrade1._id,
+      teacherId: rivTeacher._id,
+      subjectId: item.subject._id,
+      dayOfWeek: item.day,
+      startTime: item.start,
+      endTime: item.end,
+      startMin: validated.startMin,
+      endMin: validated.endMin,
+      room: rivGrade1.roomNumber,
+      notes: item.notes,
+    });
+  }
 
-  // 7. Create Sample Feedback Entries (leaving lessonEvs3 & lessonScience45 pending!)
-  await FeedbackEntry.create([
-    {
-      schoolId: school._id,
-      classId: class12._id,
-      lessonPlanId: lessonHindi12._id,
-      teacherId: sunita._id,
-      language: 'hi',
-      engagementScore: 5,
-      comprehensionLevel: 'high',
-      notes: 'रेत की थाली और पत्तों के कार्ड से कक्षा 1 के बच्चों ने आ और इ की मात्रा बहुत जल्दी सीखी।',
-      tags: ['sand-tray', 'matra', 'high-engagement'],
-      submittedAt: new Date(Date.now() - 18 * 60 * 60 * 1000),
-    },
-    {
-      schoolId: school._id,
-      classId: class45._id,
-      lessonPlanId: lessonMath45._id,
-      teacherId: sunita._id,
-      language: 'hi',
-      engagementScore: 4,
-      comprehensionLevel: 'medium',
-      notes: 'कागज़ की पट्टियों से भिन्न समझाना बहुत प्रभावी रहा; कक्षा 4 के 3 छात्रों को कल अतिरिक्त अभ्यास कराया जाएगा।',
-      tags: ['fractions', 'multi-grade', 'remedial-needed'],
-      submittedAt: new Date(Date.now() - 6 * 60 * 60 * 1000),
-    },
-    {
-      schoolId: school._id,
-      classId: class45._id,
-      studentId: studentsByClass[String(class45._id)][0]._id,
-      lessonPlanId: lessonMath45._id,
-      teacherId: sunita._id,
-      language: 'en',
-      engagementScore: 5,
-      comprehensionLevel: 'high',
-      notes: 'Ananya helped peer-mentor Grade 4 students during the village market pebble activity.',
-      tags: ['peer-learning', 'leadership'],
-      submittedAt: new Date(Date.now() - 3 * 60 * 60 * 1000),
-    },
-  ]);
+  // 7. Attendance Records (past 4 days for all Oakridge classes + today for Grade 1-A & Grade 3-A only)
+  const now = new Date();
+  const todayStr = getLocalDateString(now);
+  const oakClasses = [grade1, grade2, grade3, grade4];
 
-  // 8. Detect Chronic Absentees & Populate Sample In-App Reminder Inbox Items
-  const todayStr = toIstDateString();
-  const chronicAbsentees = await detectChronicAbsentees({ schoolId: school._id });
-  const absenteeAlerts = await createHeadmasterAbsenteeAlerts({
-    schoolId: school._id,
-    chronicAbsentees,
-    triggerDate: todayStr,
+  for (let offset = 4; offset >= 1; offset -= 1) {
+    const dateStr = addDaysLocal(now, -offset);
+    for (let idx = 0; idx < oakClasses.length; idx += 1) {
+      const cls = oakClasses[idx];
+      const roster = studentsByClassId.get(String(cls._id));
+      const { entries, summary } = buildDeterministicAttendance(roster, offset, idx);
+      await AttendanceRecord.create({
+        schoolId: oakridge._id,
+        classId: cls._id,
+        date: dateStr,
+        takenByTeacherId: cls.classTeacherId,
+        entries,
+        summary,
+        submittedAt: new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset, 9, 15),
+      });
+    }
+  }
+
+  // Today: Grade 1-A and Grade 3-A submitted; Grade 2-A and Grade 4-A remain Pending
+  for (const [idx, cls] of [
+    [0, grade1],
+    [2, grade3],
+  ]) {
+    const roster = studentsByClassId.get(String(cls._id));
+    const { entries, summary } = buildDeterministicAttendance(roster, 0, idx);
+    await AttendanceRecord.create({
+      schoolId: oakridge._id,
+      classId: cls._id,
+      date: todayStr,
+      takenByTeacherId: cls.classTeacherId,
+      entries,
+      summary,
+      submittedAt: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8, 45),
+    });
+  }
+
+  // Also seed today's attendance for Riverdale Grade 1-A
+  const rivAtt = buildDeterministicAttendance(rivStudents, 0, 0);
+  await AttendanceRecord.create({
+    schoolId: riverdale._id,
+    classId: rivGrade1._id,
+    date: todayStr,
+    takenByTeacherId: rivTeacher._id,
+    entries: rivAtt.entries,
+    summary: rivAtt.summary,
+    submittedAt: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8, 50),
   });
 
-  await ReminderLog.create([
-    {
-      schoolId: school._id,
-      teacherId: sunita._id,
-      classId: class45._id,
-      type: 'feedback',
-      channel: 'in_app',
-      language: 'hi',
-      title: {
-        en: 'Pending Science Lesson Feedback',
-        hi: 'विज्ञान पाठ का फ़ीडबैक लंबित है',
-      },
-      message: {
-        en: `Please submit quick classroom feedback for Grades 4–5 Combined Science (${weekStartDate}).`,
-        hi: `कृपया कक्षा 4–5 संयुक्त विज्ञान (${weekStartDate}) के लिए त्वरित कक्षा फ़ीडबैक दर्ज करें।`,
-      },
-      status: 'sent',
-      metadata: { lessonPlanId: lessonScience45._id, weekStartDate },
-      sentAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
-    },
-    {
-      schoolId: school._id,
-      teacherId: rajesh._id,
-      classId: class3._id,
-      type: 'feedback',
-      channel: 'in_app',
-      language: 'en',
-      title: {
-        en: 'EVS Class Feedback Reminder',
-        hi: 'पर्यावरण अध्ययन फ़ीडबैक अनुस्मारक',
-      },
-      message: {
-        en: 'Reminder: Log engagement & comprehension for Grade 3 EVS (Clean Water & Local Plants).',
-        hi: 'अनुस्मारक: कक्षा 3 पर्यावरण अध्ययन (स्वच्छ जल और स्थानीय पौधे) की सहभागिता दर्ज करें।',
-      },
-      status: 'sent',
-      metadata: { lessonPlanId: lessonEvs3._id, weekStartDate },
-      sentAt: new Date(Date.now() - 90 * 60 * 1000),
-    },
-    {
-      schoolId: school._id,
-      teacherId: sunita._id,
-      classId: class12._id,
-      type: 'lesson',
-      channel: 'in_app',
-      language: 'hi',
-      title: {
-        en: 'Weekly Lesson Plan Ready: Hindi',
-        hi: 'साप्ताहिक पाठ योजना तैयार: हिन्दी',
-      },
-      message: {
-        en: 'Your 6-day bilingual Hindi lesson schedule for Grades 1–2 Combined is cached for offline use.',
-        hi: 'कक्षा 1–2 संयुक्त की 6-दिवसीय द्विभाषी हिन्दी पाठ योजना ऑफ़लाइन उपयोग हेतु सहेजी गई है।',
-      },
-      status: 'acknowledged',
-      metadata: { lessonPlanId: lessonHindi12._id },
-      sentAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
-      acknowledgedAt: new Date(Date.now() - 20 * 60 * 60 * 1000),
-    },
-  ]);
-
   return {
-    school,
-    usersCount: 4,
-    classesCount: 3,
-    studentsCount: students.length,
-    lessonsCount: 4,
-    attendanceRecordsCount: attendanceDocsToCreate.length,
-    chronicAbsenteesCount: chronicAbsentees.length,
-    alertsCreated: absenteeAlerts.length + 3,
-    chronicAbsentees: chronicAbsentees.map((a) => ({
-      name: a.studentName,
-      consecutiveAbsentDays: a.consecutiveAbsentDays,
-      className: a.className.en,
-    })),
+    schools: [oakridge, riverdale],
+    admin,
+    oakTeachers,
+    oakClasses,
+    todayStr,
   };
 }
 
-const isDirectRun =
-  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-
-if (isDirectRun) {
-  connectDB(env.MONGODB_URI)
-    .then(() => seedDatabase())
-    .then(async (summary) => {
-      console.log('Seed completed successfully:', JSON.stringify(summary, null, 2));
-      await disconnectDB();
-      process.exit(0);
+// Run when invoked directly via `node src/seed/seed.js`
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  seedDatabase()
+    .then((result) => {
+      // eslint-disable-next-line no-console
+      console.log(
+        `Seeded School Studio OS database (${env.mongodbUri}) successfully for date ${result.todayStr}.`
+      );
+      // eslint-disable-next-line no-console
+      console.log('Admin login:   admin@oakridge.edu / Admin@123 (ADM-001)');
+      // eslint-disable-next-line no-console
+      console.log('Teacher login: rohan.sharma@oakridge.edu / Teacher@123 (TCH-101)');
+      return disconnectDB();
     })
+    .then(() => process.exit(0))
     .catch(async (err) => {
+      // eslint-disable-next-line no-console
       console.error('Seed failed:', err);
       await disconnectDB();
       process.exit(1);

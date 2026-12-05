@@ -1,331 +1,342 @@
-export type Language = 'hi' | 'en';
-
-export interface BilingualText {
-  en: string;
-  hi: string;
-}
-
-export interface BilingualList {
-  en: string[];
-  hi: string[];
-}
-
-export type BilingualValue =
-  | BilingualText
-  | BilingualList
-  | string
-  | string[]
-  | undefined
-  | null;
-
-export type UserRole = 'teacher' | 'headmaster' | 'admin';
-
-export interface User {
-  _id: string;
-  name: string;
-  phone: string;
-  role: UserRole;
-  schoolId: string;
-  assignedClassIds: string[];
-  preferredLanguage: Language;
-  telegramChatId?: string;
-}
+export type UserRole = 'admin' | 'teacher' | 'student';
+export type TeacherStatus = 'active' | 'blocked' | 'deactivated';
+export type SubjectColorToken = 'cobalt' | 'teal' | 'plum' | 'ochre' | 'forest' | 'coral';
+export type AttendanceStatus = 'present' | 'absent' | 'late';
 
 export interface School {
   _id: string;
-  name: BilingualText;
-  udiseCode: string;
-  village: string;
-  block: string;
-  district: string;
-  state: string;
+  name: string;
+  code: string;
+  address: string;
+  board: string;
+  academicSession: string;
+  workStartTime: string;
+  workEndTime: string;
+  defaultSlotMinutes: number;
+  breakEnabled?: boolean;
+  breakLabel?: string;
+  breakStartTime?: string;
+  breakEndTime?: string;
+  activeDays: number[];
+  phone: string;
+  email: string;
+  classCount?: number;
+  teacherCount?: number;
+  studentCount?: number;
 }
 
-export interface ClassSubject {
-  en: string;
-  hi: string;
+export interface MinimalClass {
+  _id: string;
+  name: string;
+  section: string;
+  roomNumber?: string;
+  academicYear?: string;
+  studentCount?: number;
+  classTeacher?: {
+    _id: string;
+    fullName: string;
+    employeeCode: string;
+    email: string;
+    phone?: string;
+    specialization?: string;
+  } | null;
+}
+
+export interface Subject {
+  _id: string;
+  schoolId: string;
+  name: string;
+  code: string;
+  colorToken: SubjectColorToken;
+  weeklyTargetPeriods: number;
+}
+
+export interface AuthUser {
+  _id: string;
+  fullName: string;
+  email: string;
+  employeeCode: string;
+  studentCode?: string;
+  rollNumber?: string;
+  guardianName?: string;
+  guardianPhone?: string;
+  gender?: 'male' | 'female' | 'other' | '';
+  dateOfBirth?: string;
+  role: UserRole;
+  status: TeacherStatus;
+  schoolId: string;
+  classId?: string;
+  school?: School | null;
+  phone?: string;
+  specialization?: string;
+  subjectIds?: Subject[] | string[];
+  assignedClass: MinimalClass | null;
+  teachingStats?: {
+    weeklyPeriodsCount: number;
+    weeklyHours: number;
+    classesTaught: { _id: string; name: string; section: string }[];
+    weeklySlots: ScheduleSlot[];
+  };
+}
+
+export interface TeacherRecord {
+  _id: string;
+  schoolId: string;
+  fullName: string;
+  email: string;
+  employeeCode: string;
+  role: 'teacher';
+  status: TeacherStatus;
+  phone: string;
+  specialization: string;
+  subjectIds: Subject[];
+  assignedClass: MinimalClass | null;
+  weeklyPeriodsCount: number;
+  weeklyHours: number;
 }
 
 export interface ClassRoom {
   _id: string;
   schoolId: string;
-  name: BilingualText;
-  grade: number;
-  isMultiGrade: boolean;
-  gradesCovered: number[];
-  subjects: ClassSubject[];
-  primaryTeacherId?: string;
+  name: string;
+  section: string;
+  roomNumber: string;
+  academicYear: string;
+  classTeacherId: {
+    _id: string;
+    fullName: string;
+    email: string;
+    employeeCode: string;
+    status: TeacherStatus;
+  } | null;
+  studentCount?: number;
+  scheduledPeriodsCount?: number;
 }
 
-export interface Student {
+export interface StudentPromotionEntry {
+  fromClassId: string | null;
+  fromClassName: string;
+  toClassId: string | null;
+  toClassName: string;
+  fromRollNumber: string;
+  toRollNumber: string;
+  academicSession: string;
+  action: 'promoted' | 'graduated' | 'transferred';
+  note: string;
+  promotedAt: string;
+}
+
+export interface StudentRecord {
   _id: string;
   schoolId: string;
-  classId: string;
-  rollNo: number;
-  name: string;
+  classId: MinimalClass | string | null;
+  rollNumber: string;
+  studentCode?: string;
+  email?: string;
+  fullName: string;
   guardianName: string;
   guardianPhone: string;
-  preferredLanguage: Language;
-  isActive?: boolean;
+  gender: 'male' | 'female' | 'other' | '';
+  dateOfBirth: string;
+  status: 'active' | 'graduated' | 'inactive';
+  graduatedAt?: string | null;
+  graduatedSession?: string;
+  graduatedFromClass?: string;
+  promotionHistory?: StudentPromotionEntry[];
 }
 
-export type LessonStatus = 'draft' | 'scheduled' | 'in_progress' | 'completed';
-
-export interface LessonDay {
-  dayIndex?: number;
-  dayNumber?: number;
-  dayOfWeek?: string;
-  dayName?: BilingualValue;
-  dayLabel?: BilingualValue;
-  date?: string;
-  title?: BilingualValue;
-  topic?: BilingualValue;
-  objective?: BilingualValue;
-  objectives?: BilingualValue;
-  activity?: BilingualValue;
-  activities?: BilingualValue;
-  teachingAids?: BilingualValue | Array<BilingualText | string>;
-  localAids?: BilingualValue | Array<BilingualText | string>;
-  multiGradeNote?: BilingualValue;
-  multiGradeTip?: BilingualValue;
-  assessment?: BilingualValue;
-  homework?: BilingualValue;
-  durationMinutes?: number;
+export interface PromoteStudentsResponse {
+  action: 'promote' | 'graduate';
+  academicSession: string;
+  promotedCount: number;
+  graduatedCount: number;
+  results: {
+    studentId: string;
+    fullName: string;
+    fromClassName: string;
+    toClassName: string;
+    fromRollNumber: string;
+    toRollNumber: string;
+    rollChanged: boolean;
+  }[];
 }
 
-export interface LessonPlan {
+export interface RolloverAcademicYearResponse {
+  previousSession: string;
+  academicSession: string;
+  promotedCount: number;
+  graduatedCount: number;
+  retainedCount: number;
+  skippedClasses: number;
+  classBreakdown: {
+    fromClassName: string;
+    toClassName: string;
+    action: 'promote' | 'graduate';
+    movedCount: number;
+  }[];
+}
+
+export interface StudentDashboardResponse {
+  student: {
+    _id: string;
+    rollNumber: string;
+    studentCode?: string;
+    email?: string;
+    fullName: string;
+    guardianName: string;
+    guardianPhone: string;
+    gender: string;
+    dateOfBirth: string;
+    status: 'active' | 'graduated' | 'inactive';
+    graduatedAt?: string | null;
+    graduatedSession?: string;
+    graduatedFromClass?: string;
+    promotionHistory?: StudentPromotionEntry[];
+    schoolId: School;
+    classId: {
+      _id: string;
+      name: string;
+      section: string;
+      roomNumber?: string;
+      academicYear?: string;
+      classTeacherId?: {
+        _id: string;
+        fullName: string;
+        employeeCode: string;
+        email: string;
+        phone?: string;
+        specialization?: string;
+      } | null;
+    } | null;
+  };
+  weeklyPeriodsCount: number;
+  classSchedule?: ScheduleSlot[];
+  subjects?: Subject[];
+  attendanceSummary: {
+    totalDays: number;
+    presentDays: number;
+    absentDays: number;
+    lateDays: number;
+    rate: number | null;
+  };
+  attendanceHistory: {
+    date: string;
+    className?: string;
+    status: AttendanceStatus;
+    note: string;
+    takenBy: string;
+    submittedAt: string;
+  }[];
+}
+
+export interface ScheduleSlot {
   _id: string;
   schoolId: string;
-  classId: string;
-  teacherId: string;
-  weekStartDate: string;
-  subject: BilingualText;
-  curriculumUnit?: BilingualText;
-  focusNotes?: string;
-  days: LessonDay[];
-  status: LessonStatus;
-  generatedBy?: 'n8n-agent' | 'template' | 'manual' | string;
-  updatedAt?: string;
-  createdAt?: string;
+  classId: MinimalClass;
+  teacherId: {
+    _id: string;
+    fullName: string;
+    employeeCode: string;
+    status: TeacherStatus;
+  };
+  subjectId: {
+    _id: string;
+    name: string;
+    code: string;
+    colorToken: SubjectColorToken;
+  };
+  dayOfWeek: number; // 0=Mon .. 6=Sun
+  startTime: string;
+  endTime: string;
+  startMin: number;
+  endMin: number;
+  room: string;
+  notes: string;
 }
-
-export type AttendanceStatus = 'present' | 'absent' | 'late' | 'half_day';
 
 export interface AttendanceEntry {
   studentId: string;
   status: AttendanceStatus;
-  note?: string;
-}
-
-export interface AttendanceSummary {
-  present: number;
-  absent: number;
-  late: number;
-  half_day?: number;
-  halfDay?: number;
-  total: number;
+  note: string;
 }
 
 export interface AttendanceRecord {
   _id: string;
-  schoolId?: string;
-  classId: string;
-  date: string; // YYYY-MM-DD
-  entries: AttendanceEntry[];
-  summary?: AttendanceSummary;
-  clientMutationId?: string;
-  deviceTimestamp?: string;
-  updatedAt?: string;
-}
-
-export interface ChronicAbsentee {
-  studentId: string;
-  studentName: string;
-  rollNo?: number;
-  classId: string;
-  className?: BilingualValue;
-  consecutiveAbsences: number;
-  guardianName?: string;
-  guardianPhone?: string;
-  lastPresentDate?: string;
-}
-
-export interface ClassAttendanceBreakdown {
-  classId: string;
-  className: BilingualValue;
-  attendanceRate: number;
-  presentCount: number;
-  totalMarked: number;
-  daysRecorded?: number;
-}
-
-export interface DailyAttendanceTrendPoint {
-  date: string;
-  label?: string;
-  present: number;
-  absent: number;
-  late: number;
-  half_day?: number;
-  rate: number;
-}
-
-export interface AttendanceReport {
-  summary: {
-    averageRate: number;
-    totalRecords: number;
-    totalPresent: number;
-    totalAbsent: number;
-    totalLate: number;
-    chronicCount: number;
-  };
-  classBreakdown: ClassAttendanceBreakdown[];
-  dailyTrend?: DailyAttendanceTrendPoint[];
-  chronicAbsentees: ChronicAbsentee[];
-}
-
-export type ComprehensionLevel = 'low' | 'medium' | 'high';
-
-export interface FeedbackEntry {
-  _id: string;
-  schoolId?: string;
-  classId: string;
-  studentId?: string;
-  lessonPlanId?: string;
-  teacherId?: string;
-  language: Language;
-  engagementScore: number;
-  comprehensionLevel: ComprehensionLevel;
-  notes: string;
-  tags?: string[];
-  clientMutationId?: string;
-  submittedAt?: string;
-  createdAt?: string;
-}
-
-export interface NotificationItem {
-  _id: string;
-  schoolId?: string;
-  teacherId?: string;
-  classId?: string;
-  type: 'feedback' | 'attendance' | 'lesson' | 'alert' | string;
-  channel: 'in_app' | 'telegram' | 'email' | 'whatsapp' | string;
-  language?: Language;
-  message: BilingualValue;
-  title?: BilingualValue;
-  status: 'queued' | 'sent' | 'acknowledged' | 'completed' | string;
-  sentAt?: string;
-  acknowledgedAt?: string;
-  createdAt?: string;
-}
-
-export type SyncEntity = 'attendance' | 'feedback' | 'lessonStatus';
-
-export interface OutboxMutation {
-  id?: number;
-  clientMutationId: string;
-  entity: SyncEntity;
-  deviceTimestamp: string;
-  payload: Record<string, unknown>;
-  status: 'pending' | 'failed';
-  errorMessage?: string;
-  retryCount: number;
-}
-
-export interface SyncBatchItemResult {
-  clientMutationId: string;
-  status: 'accepted' | 'duplicate' | 'conflict' | 'error';
-  entityId?: string;
-  message?: string;
-  serverStatus?: string;
-}
-
-export interface SyncBatchResponse {
-  batchId: string;
-  serverTime: string;
-  results: SyncBatchItemResult[];
-}
-
-export interface SyncConflict {
-  id?: number;
-  conflictKey: string;
-  entity: string;
-  entityId?: string;
-  clientMutationId?: string;
-  message: string;
-  details?: Record<string, unknown>;
-  detectedAt: string;
-  resolved: boolean;
-}
-
-export interface BootstrapResponse {
-  school: School | null;
-  classes: ClassRoom[];
-  students: Student[];
-  lessons: LessonPlan[];
-  attendance: AttendanceRecord[];
-  feedback: FeedbackEntry[];
-  notifications: NotificationItem[];
-  serverTime: string;
-}
-
-export interface PullResponse {
-  serverTime: string;
-  lessons: LessonPlan[];
-  attendance: AttendanceRecord[];
-  feedback: FeedbackEntry[];
-  notifications: NotificationItem[];
-  syncConflicts: Array<{
-    _id?: string;
-    entity?: string;
-    entityId?: string;
-    clientMutationId?: string;
-    message?: string;
-    createdAt?: string;
-    [key: string]: unknown;
-  }>;
-}
-
-export interface AdminStaffUser {
-  _id: string;
-  name: string;
-  phone: string;
-  role: UserRole;
   schoolId: string;
-  assignedClassIds: string[];
-  preferredLanguage: Language;
-  isActive: boolean;
-  createdAt?: string;
-}
-
-export interface AdminClassSummary extends ClassRoom {
-  studentCount: number;
-}
-
-export interface AdminSyncLogItem {
-  _id: string;
-  batchId: string;
-  deviceId: string;
-  mutationCount: number;
-  acceptedCount: number;
-  conflictCount: number;
-  createdAt: string;
-  userName?: string;
-  userRole?: string;
-}
-
-export interface AdminOverview {
-  school: School & { academicYear?: string };
-  stats: {
-    usersCount: number;
-    activeUsersCount: number;
-    classesCount: number;
-    studentsCount: number;
-    lessonsCount: number;
-    attendanceRecordsCount: number;
-    pendingRemindersCount: number;
-    syncBatchesCount: number;
+  classId: string;
+  date: string;
+  takenByTeacherId: {
+    _id: string;
+    fullName: string;
+    employeeCode: string;
+  } | string;
+  entries: AttendanceEntry[];
+  summary: {
+    total: number;
+    present: number;
+    absent: number;
+    late: number;
   };
-  users: AdminStaffUser[];
-  classes: AdminClassSummary[];
-  recentSyncLogs: AdminSyncLogItem[];
+  submittedAt: string;
+}
+
+export interface ComplianceClassRow {
+  classId: string;
+  className: string;
+  section: string;
+  roomNumber: string;
+  classTeacher: {
+    _id: string;
+    fullName: string;
+    email: string;
+    employeeCode: string;
+    status: TeacherStatus;
+  } | null;
+  status: 'submitted' | 'pending' | 'unassigned';
+  totalStudents: number;
+  presentCount: number;
+  absentCount: number;
+  lateCount: number;
+  attendanceRate: number | null;
+  takenBy: { _id: string; fullName: string; employeeCode: string } | null;
+  submittedAt: string | null;
+}
+
+export interface ComplianceResponse {
+  date: string;
+  summary: {
+    totalClasses: number;
+    submittedCount: number;
+    pendingCount: number;
+    unassignedCount: number;
+    totalStudents: number;
+    presentToday: number;
+    absentToday: number;
+    lateToday: number;
+    attendanceRate: number;
+  };
+  classes: ComplianceClassRow[];
+}
+
+export interface AttendanceSummaryResponse {
+  from: string;
+  to: string;
+  daily: {
+    date: string;
+    present: number;
+    absent: number;
+    late: number;
+    total: number;
+    rate: number;
+  }[];
+  byClass: {
+    classId: string;
+    className: string;
+    section: string;
+    present: number;
+    absent: number;
+    late: number;
+    total: number;
+    rate: number;
+  }[];
 }

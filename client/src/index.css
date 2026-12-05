@@ -2,130 +2,104 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 @layer base {
+  :root {
+    --bg-ground: #f7f8fa;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f1f5f9;
+    --ink-primary: #0f172a;
+    --ink-secondary: #475569;
+    --ink-muted: #64748b;
+    --border-subtle: #e2e8f0;
+    --accent-cobalt: #1d4ed8;
+    --accent-cobalt-hover: #1e40af;
+    --accent-soft: #eff6ff;
+  }
+
+  * {
+    border-color: var(--border-subtle);
+  }
+
   html {
-    font-family: 'Instrument Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
-    background-color: #F7F4EE;
-    color: #1F1B16;
-    -webkit-tap-highlight-color: transparent;
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-ground);
+    color: var(--ink-primary);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
   }
 
   body {
     margin: 0;
-    min-height: 100dvh;
-    background-color: #F7F4EE;
-    color: #1F1B16;
-    font-size: 15px;
-    font-weight: 400;
-    line-height: 1.6;
+    min-height: 100vh;
+    background-color: var(--bg-ground);
+    color: var(--ink-primary);
+    caret-color: var(--accent-cobalt);
   }
 
-  html[lang='hi'] body,
-  .devanagari-safe {
-    line-height: 1.68;
+  ::selection {
+    background-color: #dbeafe;
+    color: #1e3a8a;
   }
 
-  select {
-    height: auto !important;
-    min-height: 48px;
-    line-height: 1.5 !important;
-    padding-top: 12px !important;
-    padding-bottom: 12px !important;
+  h1, h2, h3 {
+    font-family: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+    letter-spacing: -0.025em;
   }
 
-  h1,
-  h2,
-  h3 {
-    line-height: 1.35;
-    font-weight: 500;
-    color: #1F1B16;
+  a {
+    text-underline-offset: 3px;
   }
 
+  /* Tabular numerals for schedules, roll numbers, attendance rates, dates */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Accessible keyboard focus ring themed from palette */
   :focus-visible {
-    outline: 2px solid #18362B;
+    outline: 2px solid #1d4ed8;
     outline-offset: 2px;
   }
 }
 
-.register-sheet {
-  background-color: #FDFBF7;
-  border: 1px solid #E3DDD2;
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(31, 27, 22, 0.04);
+/* Conflict hatching specifically for the timetable drafting grid */
+.conflict-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #fff1f2,
+    #fff1f2 7px,
+    #ffe4e6 7px,
+    #ffe4e6 14px
+  );
 }
 
-.register-row-divider > * + * {
-  border-top: 1px solid #E3DDD2;
+/* Subtle drafting grid line cue for empty timetable cells */
+.slot-drop-ready {
+  background-color: #ecfdf5;
+  box-shadow: inset 0 0 0 1.5px #047857;
 }
 
-.ledger-accent {
-  border-left: 2px solid #18362B;
+.slot-drop-hover {
+  background-color: #eff6ff;
+  box-shadow: inset 0 0 0 2px #1d4ed8;
 }
 
-.tabular-num {
-  font-variant-numeric: tabular-nums;
+/* Command palette styling */
+[cmdk-root] {
+  width: 100%;
 }
 
-.hi-leading {
-  line-height: 1.65;
-  padding-top: 1px;
-  padding-bottom: 1px;
+[cmdk-item][data-selected='true'] {
+  background-color: #eff6ff;
+  color: #1e40af;
 }
 
-.touch-target {
-  min-height: 48px;
-  min-width: 48px;
-}
-
-@keyframes pageEnter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.page-enter {
-  animation: pageEnter 280ms var(--ease-out) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
+/* Print optimization for timetable & attendance sheets */
 @media print {
   body {
-    background: #FFFFFF !important;
-    color: #000000 !important;
-    font-size: 12pt !important;
+    background: #ffffff !important;
   }
-
   .no-print {
     display: none !important;
-  }
-
-  .print-only {
-    display: block !important;
-  }
-
-  .register-sheet {
-    border: 1px solid #999999 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    break-inside: avoid;
   }
 }

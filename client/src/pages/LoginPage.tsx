@@ -1,408 +1,247 @@
 import React, { useState } from 'react';
-import { Phone, WifiOff } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
-import { LanguageToggle } from '../components/LanguageToggle';
-import { useApp } from '../context/AppContext';
-import { ApiError, OfflineError } from '../services/api';
-import type { Language } from '../types/domain';
+import { useNavigate } from 'react-router-dom';
+import { CalendarRange, ClipboardCheck, Lock, ShieldCheck, UserCheck } from 'lucide-react';
+import { toast } from 'sonner';
+import { useAuth } from '@/context/AuthContext';
+import { ApiError } from '@/lib/api';
+import { Button } from '@/components/ui/Button';
+import { Input, Label, PasswordInput } from '@/components/ui/Input';
 
-interface DemoAccount {
-  id: string;
-  nameKey: string;
-  roleKey: string;
-  phone: string;
-  password: string;
-  badgeText: string;
-}
-
-const DEMO_ACCOUNTS: DemoAccount[] = [
+const DEMO_ACCOUNTS = [
   {
-    id: 'sunita',
-    nameKey: 'auth.demoSunita',
-    roleKey: 'auth.demoSunitaRole',
-    phone: '9876543210',
-    password: 'Teacher@123',
-    badgeText: 'HI',
+    label: 'School Admin',
+    detail: 'Full access · Schedule Canvas · Compliance · Exports',
+    email: 'admin@oakridge.edu',
+    pass: 'Admin@123',
+    badge: 'Admin',
   },
   {
-    id: 'rajesh',
-    nameKey: 'auth.demoRajesh',
-    roleKey: 'auth.demoRajeshRole',
-    phone: '9876543211',
-    password: 'Teacher@123',
-    badgeText: 'EN',
+    label: 'Rohan Sharma (Class Teacher)',
+    detail: 'Grade 1-A Class Teacher · Attendance & Profile',
+    email: 'rohan.sharma@oakridge.edu',
+    pass: 'Teacher@123',
+    badge: 'Class Teacher',
   },
   {
-    id: 'mahendra',
-    nameKey: 'auth.demoMahendra',
-    roleKey: 'auth.demoMahendraRole',
-    phone: '9876543200',
-    password: 'Headmaster@123',
-    badgeText: 'HM',
+    label: 'Vikram Joshi (Subject Teacher)',
+    detail: 'Computer Science · Teaching Schedule & Profile',
+    email: 'vikram.joshi@oakridge.edu',
+    pass: 'Teacher@123',
+    badge: 'Subject Only',
   },
   {
-    id: 'anjali',
-    nameKey: 'auth.demoAnjali',
-    roleKey: 'auth.demoAnjaliRole',
-    phone: '9876543299',
-    password: 'Admin@123',
-    badgeText: 'ADM',
+    label: 'Aarav Patel (Student)',
+    detail: 'Grade 1-A · Routine, Class Teacher, Attendance & Profile',
+    email: 'OAK-GRADE1A-01',
+    pass: 'Student@123',
+    badge: 'Student',
   },
 ];
 
-const REGISTER_PREVIEW_ROWS = [
-  { roll: '01', nameHi: 'आरव पटेल', nameEn: 'Aarav Patel', status: 'present' },
-  { roll: '02', nameHi: 'काव्या कुमारी', nameEn: 'Kavya Kumari', status: 'present' },
-  { roll: '03', nameHi: 'प्रिया मौर्य', nameEn: 'Priya Maurya', status: 'absent' },
-  { roll: '04', nameHi: 'अंशुल वर्मा', nameEn: 'Anshul Verma', status: 'late' },
-] as const;
-
-export function LoginPage() {
-  const { t } = useTranslation();
-  const { loginWithCredentials, registerAccount, language, effectiveOnline } = useApp();
-
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('9876543210');
-  const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'teacher' | 'headmaster'>('teacher');
+export const LoginPage: React.FC = () => {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('admin@oakridge.edu');
+  const [password, setPassword] = useState('Admin@123');
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage(null);
+    setError(null);
     setSubmitting(true);
     try {
-      if (mode === 'login') {
-        await loginWithCredentials(phone, password);
-      } else {
-        await registerAccount({
-          name: name.trim(),
-          phone: phone.trim(),
-          password,
-          role,
-          preferredLanguage: language as Language,
-        });
-      }
+      const user = await login(email.trim(), password);
+      toast.success(`Signed in as ${user.fullName}`);
+      const target =
+        user.role === 'admin'
+          ? '/overview'
+          : user.role === 'student'
+          ? '/student-dashboard'
+          : '/my-schedule';
+      navigate(target, { replace: true });
     } catch (err) {
-      if (err instanceof OfflineError) {
-        setErrorMessage(t('auth.networkError'));
-      } else if (err instanceof ApiError) {
-        setErrorMessage(
-          err.status === 401 ? t('auth.invalidCredentials') : err.message
-        );
-      } else {
-        setErrorMessage(t('common.errorGeneric'));
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleDemoLogin = async (account: DemoAccount) => {
-    setMode('login');
-    setPhone(account.phone);
-    setPassword(account.password);
-    setErrorMessage(null);
-    setSubmitting(true);
-    try {
-      await loginWithCredentials(account.phone, account.password);
-    } catch (err) {
-      if (err instanceof OfflineError) {
-        setErrorMessage(t('auth.networkError'));
-      } else if (err instanceof ApiError) {
-        setErrorMessage(
-          err.status === 401 ? t('auth.invalidCredentials') : err.message
-        );
-      } else {
-        setErrorMessage(t('common.errorGeneric'));
-      }
+      const msg = err instanceof ApiError ? err.message : 'Unable to sign in. Check your credentials.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-dvh bg-chalk text-ink grid grid-cols-1 lg:grid-cols-12">
-      {/* Left: Calm Product World + Ruled Register Preview */}
-      <section className="lg:col-span-6 bg-paper border-b lg:border-b-0 lg:border-r border-stoneRule px-6 py-8 sm:px-10 lg:px-14 lg:py-12 flex flex-col justify-between gap-8">
-        <div className="flex items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2.5">
-            <span
-              className="w-8 h-8 rounded-lg bg-blackboard text-paper font-mono text-xs font-medium flex items-center justify-center shrink-0"
-              aria-hidden="true"
-            >
-              GS
-            </span>
+    <div className="min-h-screen bg-ground grid lg:grid-cols-12">
+      {/* Left: Focused Sign-In Sheet */}
+      <div className="lg:col-span-5 flex flex-col justify-center bg-surface border-b lg:border-b-0 lg:border-r border-line px-6 py-10 sm:px-12 lg:px-14">
+        <div className="w-full max-w-sm mx-auto">
+          <div className="flex items-center gap-2.5 mb-8">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cobalt text-white font-display text-base font-bold">
+              S
+            </div>
+            <span className="font-display text-lg font-semibold text-ink">School Studio</span>
+          </div>
+
+          <h1 className="font-display text-2xl font-semibold text-ink">
+            Sign in to your workspace
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-secondary">
+            Admin, faculty, and student portal. Sign in with your email or ID.
+          </p>
+
+          <form onSubmit={handleSubmit} className="mt-7 space-y-4">
             <div>
-              <div className="font-semibold text-base text-ink leading-tight">
-                {t('app.name')}
-              </div>
-              <div className="text-xs text-mutedStone hi-leading">{t('app.subtitle')}</div>
-            </div>
-          </div>
-          <div className="lg:hidden">
-            <LanguageToggle variant="light" />
-          </div>
-        </div>
-
-        <div className="max-w-lg space-y-6">
-          <div className="space-y-3">
-            <h1 className="text-3xl sm:text-4xl font-medium tracking-tight text-ink hi-leading">
-              {language === 'hi'
-                ? 'ग्रामीण विद्यालयों की दैनिक कक्षा पंजिका और पाठ योजना'
-                : 'Daily classroom register and weekly lesson planner for rural schools'}
-            </h1>
-            <p className="text-base text-inkSecondary devanagari-safe">
-              {t('auth.signInSubtitle')}
-            </p>
-          </div>
-
-          {/* Signature Product Preview Moment */}
-          <div className="register-sheet overflow-hidden">
-            <div className="px-4 py-3 border-b border-stoneRule flex items-center justify-between gap-2 bg-chalk/60">
-              <div className="min-w-0">
-                <div className="text-sm font-medium text-ink truncate hi-leading">
-                  {language === 'hi'
-                    ? 'प्राथमिक विद्यालय रामपुर — कक्षा 4–5 संयुक्त'
-                    : 'Prathmik Vidyalaya Rampur — Grades 4–5'}
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs text-river shrink-0">
-                <span className="w-2 h-2 rounded-full bg-river" aria-hidden="true" />
-                <span>{language === 'hi' ? 'ऑफ़लाइन तैयार' : 'Offline ready'}</span>
-              </span>
+              <Label htmlFor="login-email">Email or login ID (Admin / Teacher / Student)</Label>
+              <Input
+                id="login-email"
+                type="text"
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@oakridge.edu or OAK-GRADE1A-01"
+                required
+              />
             </div>
 
-            <div className="divide-y divide-stoneRule">
-              {REGISTER_PREVIEW_ROWS.map((row) => (
-                <div
-                  key={row.roll}
-                  className="px-4 py-2.5 flex items-center justify-between gap-3 text-sm"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-6 font-mono text-xs text-mutedStone tabular-num">
-                      {row.roll}
-                    </span>
-                    <span className="text-ink truncate hi-leading">
-                      {language === 'hi' ? row.nameHi : row.nameEn}
-                    </span>
-                  </div>
-                  <span
-                    className={`font-mono text-xs px-2 py-0.5 rounded-md ${
-                      row.status === 'present'
-                        ? 'bg-riverSoft text-river'
-                        : row.status === 'absent'
-                        ? 'bg-terracottaSoft text-terracotta'
-                        : 'bg-marigoldSoft text-marigold'
-                    }`}
-                  >
-                    {row.status === 'present'
-                      ? t('attendance.statusPresent')
-                      : row.status === 'absent'
-                      ? t('attendance.statusAbsent')
-                      : t('attendance.statusLate')}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="text-xs text-mutedStone font-mono">
-          {language === 'hi'
-            ? 'हिन्दी और अंग्रेज़ी · ऑफ़लाइन-प्रथम पंजिका'
-            : 'Hindi & English · Offline-first register'}
-        </div>
-      </section>
-
-      {/* Right: Sign In Form & Demo Switcher */}
-      <section className="lg:col-span-6 px-6 py-8 sm:px-10 lg:px-14 flex flex-col justify-center">
-        <div className="mx-auto w-full max-w-md space-y-6">
-          <div className="hidden lg:flex justify-end">
-            <LanguageToggle variant="light" />
-          </div>
-
-          {!effectiveOnline && (
-            <div
-              role="alert"
-              className="rounded-xl border border-stoneRule bg-marigoldSoft p-3.5 flex items-start gap-2.5 text-sm text-ink"
-            >
-              <WifiOff className="w-4 h-4 text-marigold shrink-0 mt-1" strokeWidth={1.5} aria-hidden="true" />
-              <span className="hi-leading">{t('auth.networkError')}</span>
-            </div>
-          )}
-
-          <div className="register-sheet p-6 space-y-5">
-            <div className="flex items-center justify-between gap-3 border-b border-stoneRule pb-4">
-              <h2 className="text-lg font-medium text-ink hi-leading">
-                {mode === 'login' ? t('auth.signInTitle') : t('auth.registerTitle')}
-              </h2>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode((m) => (m === 'login' ? 'register' : 'login'));
-                  setErrorMessage(null);
-                }}
-                className="text-xs font-medium text-inkSecondary hover:text-ink underline underline-offset-4 py-1"
-              >
-                {mode === 'login' ? t('auth.switchToRegister') : t('auth.switchToLogin')}
-              </button>
+            <div>
+              <Label htmlFor="login-password">Password</Label>
+              <PasswordInput
+                id="login-password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter password"
+                required
+              />
             </div>
 
-            {errorMessage && (
+            {error && (
               <div
                 role="alert"
-                className="rounded-lg border border-terracotta/25 bg-terracottaSoft px-4 py-3 text-sm text-terracotta hi-leading"
+                className="rounded-lg border border-err-border bg-err-soft px-3.5 py-2.5 text-xs font-medium text-err"
               >
-                {errorMessage}
+                {error}
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {mode === 'register' && (
-                <div>
-                  <label
-                    htmlFor="auth-name"
-                    className="block text-sm font-medium text-ink mb-1.5"
-                  >
-                    {t('auth.nameLabel')}
-                  </label>
-                  <input
-                    id="auth-name"
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={t('auth.namePlaceholder')}
-                    className="w-full h-12 rounded-lg border border-stoneRule bg-chalk/60 px-3.5 text-sm text-ink focus:border-blackboard focus:bg-paper focus:outline-none"
-                  />
-                </div>
-              )}
+            <Button type="submit" disabled={submitting} className="w-full h-10">
+              <Lock className="h-4 w-4" />
+              {submitting ? 'Signing in...' : 'Sign in'}
+            </Button>
+          </form>
 
-              <div>
-                <label
-                  htmlFor="auth-phone"
-                  className="block text-sm font-medium text-ink mb-1.5"
-                >
-                  {t('auth.phoneLabel')}
-                </label>
-                <div className="relative">
-                  <Phone
-                    className="w-4 h-4 text-mutedStone absolute left-3.5 top-1/2 -translate-y-1/2"
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                  />
-                  <input
-                    id="auth-phone"
-                    type="tel"
-                    inputMode="numeric"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder={t('auth.phonePlaceholder')}
-                    className="w-full h-12 rounded-lg border border-stoneRule bg-chalk/60 pl-10 pr-3.5 font-mono text-sm text-ink tabular-num focus:border-blackboard focus:bg-paper focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="auth-password"
-                  className="block text-sm font-medium text-ink mb-1.5"
-                >
-                  {t('auth.passwordLabel')}
-                </label>
-                <input
-                  id="auth-password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={t('auth.passwordPlaceholder')}
-                  className="w-full h-12 rounded-lg border border-stoneRule bg-chalk/60 px-3.5 text-sm text-ink focus:border-blackboard focus:bg-paper focus:outline-none"
-                />
-              </div>
-
-              {mode === 'register' && (
-                <div>
-                  <label
-                    htmlFor="auth-role"
-                    className="block text-sm font-medium text-ink mb-1.5"
-                  >
-                    {t('auth.roleLabel')}
-                  </label>
-                  <select
-                    id="auth-role"
-                    value={role}
-                    onChange={(e) =>
-                      setRole(e.target.value === 'headmaster' ? 'headmaster' : 'teacher')
-                    }
-                    className="w-full rounded-lg border border-stoneRule bg-chalk/60 px-3.5 text-sm text-ink focus:border-blackboard focus:bg-paper focus:outline-none"
-                  >
-                    <option value="teacher">{t('auth.roleTeacher')}</option>
-                    <option value="headmaster">{t('auth.roleHeadmaster')}</option>
-                  </select>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full h-12 rounded-lg bg-blackboard text-white font-medium text-sm hover:bg-blackboardSoft active:scale-[0.99] transition-colors duration-150 disabled:opacity-60"
-              >
-                {submitting
-                  ? t('auth.signingIn')
-                  : mode === 'login'
-                  ? t('auth.signInAction')
-                  : t('auth.registerAction')}
-              </button>
-            </form>
-          </div>
-
-          {/* Quiet Demo Accounts List */}
-          <div className="register-sheet overflow-hidden">
-            <div className="px-4 py-3 border-b border-stoneRule bg-chalk/50">
-              <h3 className="text-sm font-medium text-ink hi-leading">
-                {t('auth.demoHeading')}
-              </h3>
-              <p className="text-xs text-mutedStone mt-0.5 hi-leading">
-                {t('auth.demoHint')}
-              </p>
-            </div>
-
-            <div className="divide-y divide-stoneRule">
-              {DEMO_ACCOUNTS.map((account) => (
+          {/* Demo Role Switcher */}
+          <div className="mt-8 pt-6 border-t border-line">
+            <p className="text-xs font-medium text-ink-secondary mb-3">
+              Demo accounts (click to autofill)
+            </p>
+            <div className="space-y-2">
+              {DEMO_ACCOUNTS.map((acc) => (
                 <button
-                  key={account.id}
+                  key={acc.email}
                   type="button"
-                  disabled={submitting}
-                  onClick={() => void handleDemoLogin(account)}
-                  className="w-full min-h-[52px] px-4 py-2.5 text-left flex items-center justify-between gap-3 hover:bg-raised/60 transition-colors duration-150 disabled:opacity-60"
+                  onClick={() => {
+                    setEmail(acc.email);
+                    setPassword(acc.pass);
+                    setError(null);
+                  }}
+                  className="w-full rounded-lg border border-line bg-ground px-3 py-2.5 text-left transition-colors hover:border-cobalt/50 hover:bg-cobalt-soft/40"
                 >
-                  <div className="min-w-0">
-                    <div className="font-medium text-ink text-sm hi-leading">
-                      {t(account.nameKey)}
-                    </div>
-                    <div className="text-xs text-mutedStone hi-leading">
-                      {t(account.roleKey)}
-                    </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-ink">{acc.label}</span>
+                    <span className="text-[11px] font-medium text-cobalt">{acc.badge}</span>
                   </div>
-                  <div className="shrink-0 flex items-center gap-2.5">
-                    <span className="text-xs font-mono text-mutedStone tabular-num">
-                      {account.phone}
-                    </span>
-                    <span className="font-mono text-xs px-2 py-0.5 rounded border border-stoneRule bg-chalk text-inkSecondary">
-                      {account.badgeText}
-                    </span>
-                  </div>
+                  <p className="mt-0.5 text-[11px] text-ink-muted">{acc.detail}</p>
                 </button>
               ))}
             </div>
           </div>
         </div>
-      </section>
+      </div>
+
+      {/* Right: Architectural Timetable Specimen Preview */}
+      <div className="lg:col-span-7 flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-16">
+        <div className="max-w-xl mx-auto w-full">
+          <h2 className="font-display text-3xl font-semibold text-ink leading-tight">
+            Conflict-free timetables and Class Teacher attendance governance.
+          </h2>
+          <p className="mt-3 text-sm text-ink-secondary leading-relaxed max-w-[60ch]">
+            Drag teachers onto any weekly slot with real-time cross-class conflict checks, enforce
+            single Class Teacher attendance ownership, and export clean CSV or PDF registers in one
+            click.
+          </p>
+
+          {/* Miniature Drafting Grid Preview */}
+          <div className="mt-8 rounded-xl border border-line bg-surface overflow-hidden">
+            <div className="flex items-center justify-between border-b border-line bg-ground px-4 py-2.5">
+              <span className="text-xs font-semibold text-ink">Grade 2-A Weekly Canvas</span>
+              <span className="text-xs text-ink-muted tabular">Mon – Fri · 09:00–12:00</span>
+            </div>
+            <div className="grid grid-cols-4 divide-x divide-line text-xs">
+              <div className="bg-ground/60 p-2.5 font-medium text-ink-muted">Time</div>
+              <div className="p-2.5 font-medium text-ink">Mon</div>
+              <div className="p-2.5 font-medium text-ink">Tue</div>
+              <div className="p-2.5 font-medium text-ink">Wed</div>
+            </div>
+            <div className="grid grid-cols-4 divide-x divide-line border-t border-line text-xs">
+              <div className="bg-ground/60 p-2.5 text-ink-muted tabular">09:00–10:00</div>
+              <div className="p-1.5">
+                <div className="rounded-lg border border-err-border conflict-hatch p-2">
+                  <p className="font-semibold text-err text-[11px]">Conflict blocked</p>
+                  <p className="text-[10px] text-[#9F1239]">R. Sharma in Grade 1-A</p>
+                </div>
+              </div>
+              <div className="p-1.5">
+                <div className="rounded-lg border border-[#DDD6FE] bg-[#F5F3FF] p-2">
+                  <p className="font-semibold text-[#4C1D95] text-[11px]">English</p>
+                  <p className="text-[10px] text-[#6D28D9]">Priya Nair</p>
+                </div>
+              </div>
+              <div className="p-1.5">
+                <div className="rounded-lg border border-[#99F6E4] bg-[#F0FDFA] p-2">
+                  <p className="font-semibold text-[#115E59] text-[11px]">Science</p>
+                  <p className="text-[10px] text-[#0F766E]">Amit Verma</p>
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-4 divide-x divide-line border-t border-line text-xs">
+              <div className="bg-ground/60 p-2.5 text-ink-muted tabular">10:00–11:00</div>
+              <div className="p-1.5">
+                <div className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-2">
+                  <p className="font-semibold text-[#1E3A8A] text-[11px]">Mathematics</p>
+                  <p className="text-[10px] text-[#1D4ED8]">Rohan Sharma</p>
+                </div>
+              </div>
+              <div className="p-1.5">
+                <div className="rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] p-2">
+                  <p className="font-semibold text-[#14532D] text-[11px]">Computer Sci</p>
+                  <p className="text-[10px] text-[#15803D]">Vikram Joshi</p>
+                </div>
+              </div>
+              <div className="p-1.5">
+                <div className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] p-2">
+                  <p className="font-semibold text-[#78350F] text-[11px]">Social Studies</p>
+                  <p className="text-[10px] text-[#B45309]">Neha Kapoor</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 grid sm:grid-cols-3 gap-4 text-xs text-ink-secondary">
+            <div className="flex items-start gap-2">
+              <CalendarRange className="h-4 w-4 text-cobalt shrink-0 mt-0.5" />
+              <span>Zero cross-class teacher overlap enforced on canvas and server.</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <ClipboardCheck className="h-4 w-4 text-ok shrink-0 mt-0.5" />
+              <span>Only the assigned Class Teacher can mark class attendance.</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <ShieldCheck className="h-4 w-4 text-ink shrink-0 mt-0.5" />
+              <span>Instant teacher block, deactivate, and password controls.</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
-}
+};

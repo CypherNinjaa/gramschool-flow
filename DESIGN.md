@@ -1,46 +1,45 @@
-# GramSchool Flow — Design System (`unslop` + `Impeccable`)
+# DESIGN.md — Architectural Academic Studio
 
-*Attribution: Visual craft guidelines adapted from Damir Sokolovsky's `unslop` ([@heydamir](https://x.com/heydamir), CC BY 4.0) and Paul Bakaus's `Impeccable` design framework.*
+## Visual Direction
+An architectural drafting-studio aesthetic tailored for high-density school operations: crisp porcelain grounds, pure white working sheets, razor-sharp 1px slate rules, bold cobalt action clarity, and structured 6-color subject edge bars on the visual timetable canvas.
 
-## Direction
-- **Product:** An offline-first bilingual (Hindi and English) classroom register, weekly lesson planner, and attendance tracker for rural Indian primary school teachers and headmasters.
-- **Character:** Grounded, legible, warm, steady.
-- **World:** A village school desk in morning daylight — warm handmade register paper, ruled ledger margins, slate-green blackboard ink, and chalk dust.
-- **Moments:**
-  1. The ruled daily roll-call register with `IBM Plex Mono` tabular roll numbers and tactile `48px` attendance buttons.
-  2. The wide daily attendance trend chart paired beside a narrow ranked class-attendance list on `/analytics`.
-- **Signature:** Ruled register ledger numbering (`01`, `02`, `03` in `IBM Plex Mono` tabular numerals with a crisp `2px` blackboard ledger rule on active items) and a single quiet live sync status dot.
+## Anti-Cliché Rules
+- No warm cream (`#F4F1EA`) + terracotta (`#D97757`) cliché.
+- No identical drop-shadow SaaS cards or decorative background gradients.
+- No tracked ALL-CAPS eyebrow labels above every heading.
+- No middle-dot metadata chains (`A · B · C`) or decorative `→` button arrows.
+- No repetitive fade-up entrance animations on every element.
 
----
+## Color System
+- **Porcelain Ground:** `#F7F8FA`
+- **Drafting Sheet Surface:** `#FFFFFF`
+- **Subtle Elevated Surface:** `#F1F5F9`
+- **Slate Ink Primary:** `#0F172A`
+- **Slate Ink Secondary:** `#475569`
+- **Slate Muted:** `#64748B`
+- **Structural Border:** `#E2E8F0`
+- **Primary Brand Accent (Academic Cobalt):** `#1D4ED8` (hover `#1E40AF`, tint `#EFF6FF`)
+- **Semantic Present / Free:** `#047857` / `#ECFDF5`
+- **Semantic Absent / Conflict:** `#BE123C` / `#FFF1F2`
+- **Semantic Pending / Late:** `#B45309` / `#FFFBEB`
 
-## Color System (Warm Ledger Ramp + 1 Brand Accent)
+### Subject Accent Spectrum (3px Left Accent Bar + Tinted Sheet)
+- `cobalt`: `#1D4ED8` / `#EFF6FF`
+- `teal`: `#0F766E` / `#F0FDFA`
+- `plum`: `#6D28D9` / `#F5F3FF`
+- `ochre`: `#B45309` / `#FFFBEB`
+- `forest`: `#15803D` / `#F0FDF4`
+- `coral`: `#BE123C` / `#FFF1F2`
 
-| Role | Token | Hex | Usage |
-| :--- | :--- | :--- | :--- |
-| Page canvas | `chalk` | `#F7F4EE` | Warm register paper background |
-| Card & sidebar surface | `paper` | `#FDFBF7` | Cards, navigation rail, top bar |
-| Raised control / hover | `raised` | `#EFE9DF` | Active nav row, segmented control track, tags |
-| Hairline border | `stoneRule` | `#E3DDD2` | Quiet dividers and card outlines |
-| Primary text | `ink` | `#1F1B16` | Headings, body copy, primary labels |
-| Secondary text | `inkSecondary` | `#5E554A` | Descriptions, subtitles, guardian details |
-| Muted meta & icons | `mutedStone` | `#7B7266` | Captions, roll indices, `16px` icons |
-| Brand accent | `blackboard` | `#18362B` | Primary CTA button, `2px` active ledger border, chart stroke |
-| Brand accent hover | `blackboardSoft` | `#122920` | Primary button hover |
-| Positive semantic | `river` / `riverSoft` | `#15803D` / `#ECFDF3` | Online status dot, `Present` active state |
-| Warning semantic | `marigold` / `marigoldSoft` | `#B45309` / `#FEF6E7` | Offline/pending indicator, `Late` active state |
-| Alert semantic | `terracotta` / `terracottaSoft` | `#B91C1C` / `#FEF2F2` | `Absent` active state, 3+ day absence flag |
+## Typography
+- **Display / Headings:** `Bricolage Grotesque` (`500`, `600`, `700`), tracking `-0.025em`.
+- **UI & Tables:** `DM Sans` (`400`, `500`, `600`), `font-variant-numeric: tabular-nums` for times, dates, roll numbers, and metrics.
+- **Line Lengths:** Prose/helper text capped below `80ch`. Active voice everywhere (`Save schedule`, `Mark absent`, `Export PDF`).
 
----
-
-## Typography & Hierarchy
-- **Interface & Devanagari:** `Instrument Sans` paired with `Noto Sans Devanagari`
-- **Tabular Figures & Roll Numbers:** `IBM Plex Mono` (`font-variant-numeric: tabular-nums`)
-- **Weights:** `400` and `500` everywhere; `600` reserved strictly for rare primary emphasis. Zero `700`–`900` headings, zero italic emphasis, zero tracked `ALL-CAPS` labels.
-
----
-
-## Spacing, Radii, Icons & Motion
-- **4px Grid:** All padding, margins, gaps, and heights use multiples of `4px` (`4, 8, 12, 16, 20, 24, 32, 48`). Touch targets remain `>= 48px` (`min-h-[48px]`).
-- **Nested Radii:** Panels/Modals `16px`, Cards `12px`, Controls/Buttons/Inputs `8px`, Tags/Segmented active items `6px`.
-- **Icons:** `lucide-react` exclusively (`16px` / `w-4 h-4`, `strokeWidth={1.5}`), inheriting text color in fixed-width slots. Zero emojis or `Sparkles` icons.
-- **Motion:** Single curve `cubic-bezier(0.22, 1, 0.36, 1)` (`150ms` transitions for color/border/opacity/transform; `280ms` subtle page enter; zero `animate-pulse`/`animate-ping` or `transition-all`).
+## Component & Motion Stack
+- **Radix UI + shadcn-style primitives:** Accessible Dialog, Select, Popover, Tabs, DropdownMenu, Tooltip, Switch.
+- **cmdk:** `Ctrl+K` / `Cmd+K` global command palette.
+- **Vaul:** Responsive slide/bottom drawers for mobile navigation and quick detail inspection.
+- **Sonner:** Tactile toast notifications with crisp action/conflict feedback.
+- **GSAP (`gsap` + `@gsap/react` + `Flip`):** Single workspace entry reveal (`< 320ms`), physical `Flip` layout reflow on Schedule Canvas slot moves/filters, horizontal Conflict Shake on rejected drops, strict `gsap.matchMedia()` reduced-motion support.
+- **Motion (`motion/react`) + `@formkit/auto-animate`:** Spring tab underline indicators and smooth list filtering/insertion.

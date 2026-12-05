@@ -1,25 +1,24 @@
 {
-  "name": "gramschool-flow-server",
+  "name": "school-studio-server",
   "version": "1.0.0",
-  "description": "GramSchool Flow backend API, offline sync engine, and n8n webhook gateway",
+  "description": "School Studio OS — Node.js ESM + Express + Mongoose backend",
   "type": "module",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
     "seed": "node src/seed/seed.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/api.test.js"
   },
   "dependencies": {
-    "bcryptjs": "^2.4.3",
+    "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "express-rate-limit": "^7.5.0",
-    "helmet": "^8.0.0",
+    "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.9.5",
-    "pino": "^9.6.0",
-    "zod": "^3.24.1"
+    "mongoose": "^8.13.2",
+    "morgan": "^1.10.0",
+    "zod": "^3.24.2"
   }
 }
