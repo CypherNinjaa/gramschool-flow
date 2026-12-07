@@ -1,13 +1,17 @@
 $ErrorActionPreference = "Stop"
 $baseDir = "D:\gramschool-flow\docs\amity-submission"
-$docxPath = Join-Path $baseDir "School_Studio_OS_Synopsis_Amity_AIIT.docx"
-$docPdfPath = Join-Path $baseDir "School_Studio_OS_Synopsis_Amity_AIIT.pdf"
-$pptxPath = Join-Path $baseDir "School_Studio_OS_Presentation_Amity_AIIT.pptx"
-$pptPdfPath = Join-Path $baseDir "School_Studio_OS_Presentation_Amity_AIIT.pdf"
+$docxPath = Join-Path $baseDir "Gram_School_Synopsis_Amity_AIIT.docx"
+$docPdfPath = Join-Path $baseDir "Gram_School_Synopsis_Amity_AIIT.pdf"
+$pptxPath = Join-Path $baseDir "Gram_School_Presentation_Amity_AIIT.pptx"
+$pptPdfPath = Join-Path $baseDir "Gram_School_Presentation_Amity_AIIT.pdf"
+$officialPptxPath = Join-Path $baseDir "Gram_School_Official_Amity_PPT.pptx"
+$officialPptPdfPath = Join-Path $baseDir "Gram_School_Official_Amity_PPT.pdf"
 $previewDir = Join-Path $baseDir "assets\ppt_preview"
+$officialPreviewDir = Join-Path $baseDir "assets\ppt_preview_official"
 $pageMapPath = Join-Path $baseDir "assets\page_map.json"
 
 New-Item -ItemType Directory -Force -Path $previewDir | Out-Null
+New-Item -ItemType Directory -Force -Path $officialPreviewDir | Out-Null
 
 # 1. Measure exact page numbers in Word COM
 $word = $null
@@ -105,15 +109,28 @@ try {
 $pptApp = $null
 try {
     $pptApp = New-Object -ComObject PowerPoint.Application
-    $pres = $pptApp.Presentations.Open($pptxPath, $true, $false, $false) # ReadOnly=true, Untitled=false, WithWindow=false
-    $slideCount = $pres.Slides.Count
-    for ($i = 1; $i -le $slideCount; $i++) {
-        $outPng = Join-Path $previewDir ("slide_{0:D2}.png" -f $i)
-        $pres.Slides.Item($i).Export($outPng, "PNG", 1600, 900)
+    if (Test-Path $pptxPath) {
+        $pres = $pptApp.Presentations.Open($pptxPath, $true, $false, $false) # ReadOnly=true, Untitled=false, WithWindow=false
+        $slideCount = $pres.Slides.Count
+        for ($i = 1; $i -le $slideCount; $i++) {
+            $outPng = Join-Path $previewDir ("slide_{0:D2}.png" -f $i)
+            $pres.Slides.Item($i).Export($outPng, "PNG", 1600, 900)
+        }
+        $pres.SaveAs($pptPdfPath, 32) # ppSaveAsPDF = 32
+        Write-Output "Exported $slideCount Presentation PPTX slides to PNG and PDF."
+        $pres.Close()
     }
-    $pres.SaveAs($pptPdfPath, 32) # ppSaveAsPDF = 32
-    Write-Output "Exported $slideCount PPTX slides to PNG and PDF."
-    $pres.Close()
+    if (Test-Path $officialPptxPath) {
+        $pres2 = $pptApp.Presentations.Open($officialPptxPath, $true, $false, $false)
+        $slideCount2 = $pres2.Slides.Count
+        for ($i = 1; $i -le $slideCount2; $i++) {
+            $outPng2 = Join-Path $officialPreviewDir ("slide_{0:D2}.png" -f $i)
+            $pres2.Slides.Item($i).Export($outPng2, "PNG", 1600, 900)
+        }
+        $pres2.SaveAs($officialPptPdfPath, 32)
+        Write-Output "Exported $slideCount2 Official Amity PPTX slides to PNG and PDF."
+        $pres2.Close()
+    }
 } finally {
     if ($pptApp) { $pptApp.Quit(); [System.Runtime.InteropServices.Marshal]::ReleaseComObject($pptApp) | Out-Null }
 }

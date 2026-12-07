@@ -1,5 +1,5 @@
 {
-  "name": "school-studio-os",
+  "name": "gram-school",
   "version": "2.0.0",
   "private": true,
   "description": "Studio-grade School Management System with visual conflict-free drag-and-drop timetable scheduling, strict Class Teacher attendance governance, and CSV/PDF reporting.",

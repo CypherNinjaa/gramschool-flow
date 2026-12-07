@@ -8,7 +8,7 @@ async function startServer() {
 
   const server = app.listen(env.port, () => {
     // eslint-disable-next-line no-console
-    console.log(`School Studio OS API running on http://127.0.0.1:${env.port}`);
+    console.log(`Gram School API running on http://127.0.0.1:${env.port}`);
   });
 
   const shutdown = async (signal) => {

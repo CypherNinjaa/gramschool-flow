@@ -1,7 +1,7 @@
 {
-  "name": "school-studio-server",
+  "name": "gram-school-server",
   "version": "1.0.0",
-  "description": "School Studio OS — Node.js ESM + Express + Mongoose backend",
+  "description": "Gram School — Node.js ESM + Express + Mongoose backend",
   "type": "module",
   "main": "src/server.js",
   "scripts": {

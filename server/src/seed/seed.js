@@ -592,7 +592,7 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
     .then((result) => {
       // eslint-disable-next-line no-console
       console.log(
-        `Seeded School Studio OS database (${env.mongodbUri}) successfully for date ${result.todayStr}.`
+        `Seeded Gram School database (${env.mongodbUri}) successfully for date ${result.todayStr}.`
       );
       // eslint-disable-next-line no-console
       console.log('Admin login:   admin@oakridge.edu / Admin@123 (ADM-001)');

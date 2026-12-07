@@ -76,9 +76,9 @@ export const LoginPage: React.FC = () => {
         <div className="w-full max-w-sm mx-auto">
           <div className="flex items-center gap-2.5 mb-8">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cobalt text-white font-display text-base font-bold">
-              S
+              G
             </div>
-            <span className="font-display text-lg font-semibold text-ink">School Studio</span>
+            <span className="font-display text-lg font-semibold text-ink">Gram School</span>
           </div>
 
           <h1 className="font-display text-2xl font-semibold text-ink">

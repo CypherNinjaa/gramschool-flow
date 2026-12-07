@@ -1,4 +1,4 @@
-# School Studio OS — Academic Operations & Visual Timetable System
+# Gram School — Academic Operations & Visual Timetable System
 
 A studio-grade **School Management System** built with MongoDB, Express, React 18, TypeScript, Tailwind CSS, Radix UI, GSAP (`Flip` + `useGSAP`), Motion, `@dnd-kit`, Sonner, Vaul, and `cmdk`.
 
@@ -34,7 +34,7 @@ A studio-grade **School Management System** built with MongoDB, Express, React 1
 npm run install:all
 ```
 
-### 2. Seed Demo Data (`school_studio_db`)
+### 2. Seed Demo Data (`gram_school_db`)
 ```bash
 npm run seed
 ```

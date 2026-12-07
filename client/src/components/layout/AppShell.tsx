@@ -60,8 +60,8 @@ const STUDENT_NAV: NavEntry[] = [
   { to: '/profile', label: 'My Profile', icon: UserCircle2 },
 ];
 
-const SIDEBAR_COLLAPSED_KEY = 'school_studio_sidebar_collapsed';
-const SIDEBAR_WIDTH_KEY = 'school_studio_sidebar_width';
+const SIDEBAR_COLLAPSED_KEY = 'gram_school_sidebar_collapsed';
+const SIDEBAR_WIDTH_KEY = 'gram_school_sidebar_width';
 const DEFAULT_SIDEBAR_WIDTH = 236;
 const MIN_SIDEBAR_WIDTH = 188;
 const MAX_SIDEBAR_WIDTH = 340;
@@ -226,12 +226,12 @@ export const AppShell: React.FC = () => {
           >
             <div className={cn('flex items-center gap-2.5 min-w-0', collapsed && 'justify-center')}>
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cobalt text-white font-display text-sm font-bold">
-                S
+                G
               </div>
               {!collapsed && (
                 <div className="min-w-0">
                   <p className="font-display text-sm font-semibold text-ink truncate leading-tight">
-                    School Studio
+                    Gram School
                   </p>
                   <p className="text-[11px] text-ink-muted truncate">
                     {activeSchool?.academicSession || user.school?.academicSession || 'Academic OS'}
@@ -371,7 +371,7 @@ export const AppShell: React.FC = () => {
                     </Button>
                   </DrawerTrigger>
                   <DrawerContent
-                    title="School Studio"
+                    title="Gram School"
                     description={activeSchool?.name || user.school?.name || 'Academic Operations'}
                   >
                     <div className="-mx-2">{renderNavLinks(false, () => setMobileNavOpen(false))}</div>
@@ -435,7 +435,7 @@ export const AppShell: React.FC = () => {
                 <div className="flex items-center gap-2 min-w-0">
                   <Building2 className="h-4 w-4 text-ink-muted shrink-0" />
                   <span className="text-sm font-medium text-ink truncate">
-                    {activeSchool?.name || user.school?.name || 'School Studio'}
+                    {activeSchool?.name || user.school?.name || 'Gram School'}
                     {isStudent && user.assignedClass
                       ? ` · ${user.assignedClass.name}-${user.assignedClass.section}`
                       : ''}

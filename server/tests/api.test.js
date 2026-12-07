@@ -14,7 +14,7 @@ import { Student } from '../src/models/Student.js';
 import { ScheduleSlot } from '../src/models/ScheduleSlot.js';
 import { AttendanceRecord } from '../src/models/AttendanceRecord.js';
 
-const TEST_DB_URI = 'mongodb://127.0.0.1:27017/school_studio_test_db';
+const TEST_DB_URI = 'mongodb://127.0.0.1:27017/gram_school_test_db';
 
 let server;
 let baseUrl;
@@ -40,7 +40,7 @@ async function api(path, { method = 'GET', token, body } = {}) {
   return { status: response.status, headers: response.headers, data, rawBuffer };
 }
 
-describe('School Studio OS API Integration Tests', () => {
+describe('Gram School API Integration Tests', () => {
   let schoolId;
   let adminToken;
   let teacherAToken;
@@ -115,7 +115,7 @@ describe('School Studio OS API Integration Tests', () => {
     const res = await api('/api/health');
     assert.equal(res.status, 200);
     assert.equal(res.data.status, 'ok');
-    assert.equal(res.data.service, 'school-studio-api');
+    assert.equal(res.data.service, 'gram-school-api');
     assert.ok(res.data.timestamp);
   });
 

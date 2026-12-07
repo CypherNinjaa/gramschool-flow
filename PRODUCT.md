@@ -1,7 +1,7 @@
-# PRODUCT.md — School Studio OS
+# PRODUCT.md — Gram School
 
 ## Core Identity
-**School Studio OS** is an operational School Management System engineered around precision academic scheduling, clean administrative governance, and strict Class Teacher attendance accountability.
+**Gram School** is an operational School Management System engineered around precision academic scheduling, clean administrative governance, and strict Class Teacher attendance accountability.
 
 ## Roles (Admin & Teacher Only — Zero Student Login)
 1. **Admin (Top Authority)**

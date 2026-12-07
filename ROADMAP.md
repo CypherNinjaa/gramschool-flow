@@ -79,7 +79,7 @@ A crisp, high-contrast, drafting-table aesthetic inspired by precision academic 
 #### 1. Admin Shell & Command Overview (Attendance Compliance Radar + School Pulse)
 ```text
 +------------------+-------------------------------------------------------------------+
-|  SCHOOL STUDIO   |  [ School: Oakridge High v ]   [ Date: Dec 4, 2026 ]   [Admin]    |
+|  GRAM SCHOOL     |  [ School: Oakridge High v ]   [ Date: Dec 4, 2026 ]   [Admin]    |
 +------------------+-------------------------------------------------------------------+
 |  Overview        |  School Pulse                                [ Export Attendance ]|
 |  Schedule Canvas |  +--------------------+ +--------------------+ +------------------+ |

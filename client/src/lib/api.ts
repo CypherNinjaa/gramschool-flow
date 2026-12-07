@@ -12,7 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-const TOKEN_KEY = 'school_studio_token';
+const TOKEN_KEY = 'gram_school_token';
 
 export function getAuthToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);

@@ -15,7 +15,7 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-const ACTIVE_SCHOOL_KEY = 'school_studio_active_school';
+const ACTIVE_SCHOOL_KEY = 'gram_school_active_school';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(null);

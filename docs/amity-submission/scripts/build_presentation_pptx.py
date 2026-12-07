@@ -4,83 +4,78 @@ from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.enum.shapes import MSO_SHAPE
+from pptx.oxml.ns import qn
+from pptx.oxml import parse_xml
 from PIL import Image
 
+TEMPLATE_PPTX = r"C:\Users\Vikash\Downloads\amity official synopsis rule docx\PPT Guidelines.pptx"
 BASE_DIR = r"D:\gramschool-flow\docs\amity-submission"
-LOGO_PATH = os.path.join(BASE_DIR, "assets", "brand", "amity_logo_ppt.png")
 DIAG_DIR = os.path.join(BASE_DIR, "assets", "diagrams")
 SHOT_DIR = os.path.join(BASE_DIR, "assets", "screenshots")
-OUT_PPTX = os.path.join(BASE_DIR, "School_Studio_OS_Presentation_Amity_AIIT.pptx")
+OUT_PPTX = os.path.join(BASE_DIR, "Gram_School_Official_Amity_PPT.pptx")
 
-# Amity Academic Palette
+BLACK = RGBColor(0x00, 0x00, 0x00)
 NAVY = RGBColor(0x0F, 0x29, 0x42)
-COBALT = RGBColor(0x1D, 0x4E, 0xD8)
-GOLD = RGBColor(0xD9, 0x77, 0x06)
-AMITY_YELLOW = RGBColor(0xF5, 0x9E, 0x0B)
-TEAL = RGBColor(0x0F, 0x76, 0x6E)
-CRIMSON = RGBColor(0xBE, 0x12, 0x3C)
-PLUM = RGBColor(0x6D, 0x28, 0xD9)
-INK = RGBColor(0x0F, 0x17, 0x2A)
+DARK_TEXT = RGBColor(0x1E, 0x29, 0x3B)
 MUTED = RGBColor(0x47, 0x55, 0x69)
 BORDER = RGBColor(0xCB, 0xD5, 0xE1)
-BG_SOFT = RGBColor(0xF8, 0xFA, 0xFC)
-COBALT_SOFT = RGBColor(0xEF, 0xF6, 0xFF)
-TEAL_SOFT = RGBColor(0xF0, 0xFD, 0xFA)
-GOLD_SOFT = RGBColor(0xFF, 0xFB, 0xEB)
+ROW_ALT = RGBColor(0xF8, 0xFA, 0xFC)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+GREEN = RGBColor(0x04, 0x78, 0x57)
 
 STUDENTS = [
-    ("ALOK RAJ", "A45304824116"),
-    ("KESHAV RAJ", "A45304824149"),
-    ("DIVYA PRAKASH", "A45304824137"),
-    ("HARSH RAJ", "A45304824107"),
+    "ALOK RAJ (A45304824116)",
+    "KESHAV RAJ (A45304824149)",
+    "DIVYA PRAKASH (A45304824137)",
+    "HARSH RAJ (A45304824107)",
 ]
 
-TOTAL_SLIDES = 15
+
+def delete_slide(prs, slide_index):
+    rId = prs.slides._sldIdLst[slide_index].rId
+    prs.part.drop_rel(rId)
+    del prs.slides._sldIdLst[slide_index]
 
 
-def add_rect(slide, x, y, w, h, fill_rgb=WHITE, border_rgb=None, border_pt=1.0, rounded=False):
-    shape_type = MSO_SHAPE.ROUNDED_RECTANGLE if rounded else MSO_SHAPE.RECTANGLE
-    shp = slide.shapes.add_shape(shape_type, Inches(x), Inches(y), Inches(w), Inches(h))
-    if rounded:
-        shp.adjustments[0] = 0.05
-    if fill_rgb is not None:
-        shp.fill.solid()
-        shp.fill.fore_color.rgb = fill_rgb
-    else:
-        shp.fill.background()
-    if border_rgb is not None:
-        shp.line.color.rgb = border_rgb
-        shp.line.width = Pt(border_pt)
-    else:
-        shp.line.fill.background()
-    return shp
+def enable_bullet(p):
+    pPr = p._p.get_or_add_pPr()
+    for tag in ("a:buNone", "a:buChar", "a:buAutoNum"):
+        el = pPr.find(qn(tag))
+        if el is not None:
+            pPr.remove(el)
+    pPr.set("marL", "342900")
+    pPr.set("indent", "-228600")
+    pPr.append(parse_xml('<a:buFont xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" typeface="Arial"/>'))
+    pPr.append(parse_xml('<a:buChar xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" char="•"/>'))
 
 
-def add_textbox(slide, x, y, w, h, text="", font_size=14, bold=False, italic=False,
-                color=INK, align=PP_ALIGN.LEFT, font_name="Calibri", valign=MSO_ANCHOR.TOP):
-    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+def disable_bullet(p):
+    pPr = p._p.get_or_add_pPr()
+    for tag in ("a:buChar", "a:buAutoNum", "a:buNone"):
+        el = pPr.find(qn(tag))
+        if el is not None:
+            pPr.remove(el)
+    pPr.append(parse_xml('<a:buNone xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"/>'))
+
+
+def add_title_heading(slide, text, top=1.32, size=24):
+    """Exact Amity PPT Guidelines centered bold heading below yellow/black rule."""
+    tb = slide.shapes.add_textbox(Inches(0.85), Inches(top), Inches(11.63), Inches(0.58))
     tf = tb.text_frame
     tf.word_wrap = True
-    tf.vertical_anchor = valign
-    tf.margin_left = Inches(0.06)
-    tf.margin_right = Inches(0.06)
-    tf.margin_top = Inches(0.04)
-    tf.margin_bottom = Inches(0.04)
-    if text:
-        p = tf.paragraphs[0]
-        p.alignment = align
-        r = p.add_run()
-        r.text = text
-        r.font.name = font_name
-        r.font.size = Pt(font_size)
-        r.font.bold = bold
-        r.font.italic = italic
-        r.font.color.rgb = color
+    p = tf.paragraphs[0]
+    p.alignment = PP_ALIGN.CENTER
+    disable_bullet(p)
+    r = p.add_run()
+    r.text = text
+    r.font.name = "Calibri"
+    r.font.size = Pt(size)
+    r.font.bold = True
+    r.font.color.rgb = BLACK
     return tb
 
 
-def add_bullets(slide, x, y, w, h, items, font_size=13.5, color=INK, space_after=8):
+def add_bullet_box(slide, x, y, w, h, items, font_size=16, space_after=10, line_spacing=1.22):
     tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tf = tb.text_frame
     tf.word_wrap = True
@@ -90,504 +85,526 @@ def add_bullets(slide, x, y, w, h, items, font_size=13.5, color=INK, space_after
     tf.margin_bottom = Inches(0.04)
     for idx, item in enumerate(items):
         p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
+        p.alignment = PP_ALIGN.LEFT
         p.space_after = Pt(space_after)
-        p.line_spacing = 1.18
+        p.line_spacing = line_spacing
+        enable_bullet(p)
         if isinstance(item, tuple):
             lead, rest = item
-            r0 = p.add_run()
-            r0.text = "▪  "
-            r0.font.name = "Calibri"
-            r0.font.size = Pt(font_size)
-            r0.font.bold = True
-            r0.font.color.rgb = COBALT
             r1 = p.add_run()
             r1.text = lead
             r1.font.name = "Calibri"
             r1.font.size = Pt(font_size)
             r1.font.bold = True
-            r1.font.color.rgb = NAVY
+            r1.font.color.rgb = BLACK
             r2 = p.add_run()
             r2.text = rest
             r2.font.name = "Calibri"
             r2.font.size = Pt(font_size)
-            r2.font.color.rgb = color
+            r2.font.color.rgb = DARK_TEXT
         else:
-            r0 = p.add_run()
-            r0.text = "▪  "
-            r0.font.name = "Calibri"
-            r0.font.size = Pt(font_size)
-            r0.font.bold = True
-            r0.font.color.rgb = COBALT
-            r1 = p.add_run()
-            r1.text = item
-            r1.font.name = "Calibri"
-            r1.font.size = Pt(font_size)
-            r1.font.color.rgb = color
+            r = p.add_run()
+            r.text = item
+            r.font.name = "Calibri"
+            r.font.size = Pt(font_size)
+            r.font.color.rgb = DARK_TEXT
     return tb
 
 
-def add_fitted_image(slide, img_path, x, y, max_w, max_h, border=True):
+def add_plain_text(slide, x, y, w, h, lines, font_size=16, bold=False, color=BLACK, align=PP_ALIGN.CENTER, space_after=6):
+    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    tf = tb.text_frame
+    tf.word_wrap = True
+    for idx, entry in enumerate(lines):
+        p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
+        p.alignment = align
+        p.space_after = Pt(space_after)
+        disable_bullet(p)
+        if isinstance(entry, tuple):
+            txt, sz, bld, col = entry
+        else:
+            txt, sz, bld, col = entry, font_size, bold, color
+        r = p.add_run()
+        r.text = txt
+        r.font.name = "Calibri"
+        r.font.size = Pt(sz)
+        r.font.bold = bld
+        r.font.color.rgb = col
+    return tb
+
+
+def add_fitted_image(slide, img_path, x, y, max_w, max_h, caption=None):
     if not os.path.exists(img_path):
-        add_rect(slide, x, y, max_w, max_h, fill_rgb=BG_SOFT, border_rgb=BORDER)
-        add_textbox(slide, x, y + max_h / 2 - 0.2, max_w, 0.4, f"[Missing: {os.path.basename(img_path)}]",
-                    font_size=11, color=MUTED, align=PP_ALIGN.CENTER)
         return
+    cap_h = 0.34 if caption else 0.0
+    avail_h = max_h - cap_h
     with Image.open(img_path) as im:
         iw, ih = im.size
     ratio = iw / ih
-    box_ratio = max_w / max_h
+    box_ratio = max_w / avail_h
     if ratio > box_ratio:
         w = max_w
         h = max_w / ratio
     else:
-        h = max_h
-        w = max_h * ratio
+        h = avail_h
+        w = avail_h * ratio
     px = x + (max_w - w) / 2
-    py = y + (max_h - h) / 2
-    if border:
-        add_rect(slide, px - 0.03, py - 0.03, w + 0.06, h + 0.06, fill_rgb=WHITE, border_rgb=BORDER, border_pt=1.0)
+    py = y + (avail_h - h) / 2
+
+    frame = slide.shapes.add_shape(
+        MSO_SHAPE.RECTANGLE, Inches(px - 0.025), Inches(py - 0.025), Inches(w + 0.05), Inches(h + 0.05)
+    )
+    frame.fill.solid()
+    frame.fill.fore_color.rgb = WHITE
+    frame.line.color.rgb = BORDER
+    frame.line.width = Pt(0.9)
+
     slide.shapes.add_picture(img_path, Inches(px), Inches(py), width=Inches(w), height=Inches(h))
+    if caption:
+        add_plain_text(slide, x, py + h + 0.06, max_w, 0.30, [(caption, 11.5, True, NAVY)], align=PP_ALIGN.CENTER, space_after=0)
 
 
-def add_chrome(slide, title, subtitle, slide_num):
-    # Clean white canvas
-    add_rect(slide, 0, 0, 13.333, 7.5, fill_rgb=WHITE)
-    # Top navy band + thin Amity gold accent rule
-    add_rect(slide, 0, 0, 13.333, 0.96, fill_rgb=NAVY)
-    add_rect(slide, 0, 0.96, 13.333, 0.055, fill_rgb=AMITY_YELLOW)
-
-    add_textbox(slide, 0.55, 0.14, 10.20, 0.42, title, font_size=22, bold=True, color=WHITE, font_name="Georgia")
-    add_textbox(slide, 0.55, 0.58, 10.20, 0.28, subtitle, font_size=11.2, italic=True,
-                color=RGBColor(0xCB, 0xD5, 0xE1))
-
-    # Compact Amity logo pill top-right
-    if os.path.exists(LOGO_PATH):
-        add_rect(slide, 10.95, 0.14, 1.95, 0.68, fill_rgb=WHITE, rounded=True)
-        add_fitted_image(slide, LOGO_PATH, 11.03, 0.19, 1.79, 0.58, border=False)
-
-    # Bottom footer bar
-    add_rect(slide, 0, 7.08, 13.333, 0.42, fill_rgb=BG_SOFT, border_rgb=BORDER, border_pt=0.6)
-    add_textbox(slide, 0.55, 7.14, 9.5, 0.28,
-                "School Studio OS  |  Amity Institute of Information Technology (AIIT), Patna  |  BCA (Hons. with Research) 2024–27",
-                font_size=9.5, color=MUTED)
-    add_textbox(slide, 11.2, 7.14, 1.65, 0.28, f"Slide {slide_num} / {TOTAL_SLIDES}",
-                font_size=9.5, bold=True, color=NAVY, align=PP_ALIGN.RIGHT)
+def add_slide_number(slide, idx, total):
+    add_plain_text(slide, 11.4, 6.96, 1.35, 0.32, [(f"{idx} / {total}", 11, False, MUTED)], align=PP_ALIGN.RIGHT, space_after=0)
 
 
-def add_card(slide, x, y, w, h, title, body_lines, accent=COBALT, bg=BG_SOFT, title_size=13.5, body_size=11.5):
-    add_rect(slide, x, y, w, h, fill_rgb=bg, border_rgb=BORDER, border_pt=1.0, rounded=True)
-    # Left 0.08" accent strip
-    add_rect(slide, x, y + 0.06, 0.08, h - 0.12, fill_rgb=accent)
-    add_textbox(slide, x + 0.18, y + 0.10, w - 0.26, 0.34, title,
-                font_size=title_size, bold=True, color=NAVY)
-    if isinstance(body_lines, list):
-        add_bullets(slide, x + 0.16, y + 0.44, w - 0.24, h - 0.50, body_lines,
-                    font_size=body_size, color=INK, space_after=4)
-    else:
-        add_textbox(slide, x + 0.18, y + 0.46, w - 0.26, h - 0.54, body_lines,
-                    font_size=body_size, color=MUTED)
-
-
-def build_presentation():
-    prs = Presentation()
-    prs.slide_width = Inches(13.333)
-    prs.slide_height = Inches(7.5)
-    blank = prs.slide_layouts[6]
-
-    # ==========================================================
-    # SLIDE 1: OFFICIAL AMITY TITLE SLIDE
-    # ==========================================================
-    s1 = prs.slides.add_slide(blank)
-    add_rect(s1, 0, 0, 13.333, 7.5, fill_rgb=WHITE)
-    add_rect(s1, 0, 0, 13.333, 0.22, fill_rgb=NAVY)
-    add_rect(s1, 0, 0.22, 13.333, 0.08, fill_rgb=AMITY_YELLOW)
-    add_rect(s1, 0, 7.22, 13.333, 0.28, fill_rgb=NAVY)
-
-    if os.path.exists(LOGO_PATH):
-        add_fitted_image(s1, LOGO_PATH, 4.95, 0.44, 3.43, 1.00, border=False)
-
-    add_textbox(s1, 0.8, 1.54, 11.73, 0.54,
-                "SCHOOL STUDIO OS",
-                font_size=28, bold=True, color=NAVY, align=PP_ALIGN.CENTER, font_name="Georgia")
-    add_textbox(s1, 0.8, 2.08, 11.73, 0.48,
-                "Academic Operations, Conflict-Free Visual Scheduling & Tripartite Portal System",
-                font_size=18.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER, font_name="Georgia")
-
-    add_textbox(s1, 1.2, 2.68, 10.93, 0.38,
-                "NTCC Project Presentation  ·  Bachelor of Computer Application (Hons. with Research)  ·  Session 2024–27",
-                font_size=12.5, bold=True, color=COBALT, align=PP_ALIGN.CENTER)
-
-    # Subtle divider
-    add_rect(s1, 4.4, 3.18, 4.53, 0.035, fill_rgb=AMITY_YELLOW)
-
-    # Two side-by-side info cards: Presented By & Supervision
-    add_rect(s1, 0.95, 3.52, 5.55, 2.52, fill_rgb=BG_SOFT, border_rgb=BORDER, border_pt=1.1, rounded=True)
-    add_rect(s1, 0.95, 3.52, 5.55, 0.42, fill_rgb=NAVY)
-    add_textbox(s1, 1.10, 3.56, 5.25, 0.34, "Presented By (Project Group)",
-                font_size=13.5, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
-    team_text = "\n".join([f"{n}   ({e})" for n, e in STUDENTS])
-    add_textbox(s1, 1.15, 4.06, 5.15, 1.85, team_text,
-                font_size=14, bold=True, color=INK, align=PP_ALIGN.CENTER)
-
-    add_rect(s1, 6.83, 3.52, 5.55, 2.52, fill_rgb=BG_SOFT, border_rgb=BORDER, border_pt=1.1, rounded=True)
-    add_rect(s1, 6.83, 3.52, 5.55, 0.42, fill_rgb=COBALT)
-    add_textbox(s1, 6.98, 3.56, 5.25, 0.34, "Under the Supervision of",
-                font_size=13.5, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
-    add_textbox(s1, 7.03, 4.10, 5.15, 1.75,
-                "Mr. Arvind Kumar Mishra\nAssociate Professor, Department of AIIT\n\nAmity Institute of Information Technology\nAmity University, Patna – 801503",
-                font_size=13.5, bold=False, color=INK, align=PP_ALIGN.CENTER)
-
-    add_textbox(s1, 0.8, 6.32, 11.73, 0.55,
-                "Amity Institute of Information Technology (AIIT), Amity University Patna\nMERN + TypeScript Full-Stack Academic Operating System",
-                font_size=12, italic=True, color=MUTED, align=PP_ALIGN.CENTER)
-
-    # ==========================================================
-    # SLIDE 2: OUTLINE (Official 11-Topic Amity Outline)
-    # ==========================================================
-    s2 = prs.slides.add_slide(blank)
-    add_chrome(s2, "Presentation Outline", "Structured in compliance with AIIT, Amity University Patna PPT Guidelines", 2)
-
-    left_topics = [
-        ("01  Introduction", "Background, motivation, and Academic Studio vision"),
-        ("02  Problem Statement", "Timetable clashes, attendance gaps & year-end rollover risks"),
-        ("03  Objectives & Roles", "Tripartite Admin, Teacher & Student portal governance"),
-        ("04  Methodology & Stack", "MERN + TypeScript architecture & 16-week work plan"),
-        ("05  Data Model & Schema", "7 MongoDB collections, ER diagram & partial unique indexes"),
-        ("06  System Architecture", "Three-tier design, DFD Level 0/1 & algorithmic flowcharts"),
-    ]
-    right_topics = [
-        ("07  Core Algorithms", "O(1) bitmap Auto-Scheduler & Atomic Top-Down Year Rollover"),
-        ("08  Live Results & UI", "Schedule Studio, Attendance, Promotion & Student Portal"),
-        ("09  Testing & Validation", "11/11 automated API tests, TypeScript & live browser audit"),
-        ("10  Advantages & Limitations", "Strengths, boundaries, and operational trade-offs"),
-        ("11  Future Scope & Conclusion", "Next-phase enhancements, outcomes & key references"),
-    ]
-
-    for idx, (head, desc) in enumerate(left_topics):
-        y = 1.24 + idx * 0.92
-        add_card(s2, 0.60, y, 5.85, 0.78, head, desc, accent=COBALT if idx % 2 == 0 else NAVY,
-                 title_size=13.5, body_size=11)
-    for idx, (head, desc) in enumerate(right_topics):
-        y = 1.24 + idx * 1.08
-        add_card(s2, 6.85, y, 5.88, 0.90, head, desc, accent=TEAL if idx % 2 == 0 else GOLD,
-                 title_size=13.5, body_size=11)
-
-    # ==========================================================
-    # SLIDE 3: INTRODUCTION
-    # ==========================================================
-    s3 = prs.slides.add_slide(blank)
-    add_chrome(s3, "Introduction", "Modernizing daily school operations into one cohesive Academic Studio", 3)
-
-    add_bullets(s3, 0.60, 1.28, 6.65, 5.45, [
-        ("Operational Reality: ", "Schools manage tightly coupled workflows across classes, faculty, subjects, weekly timetables, attendance registers, and annual student promotions."),
-        ("Unified Studio OS: ", "School Studio OS replaces error-prone spreadsheets and paper logs with a fast, full-stack MERN + TypeScript operating system."),
-        ("Tripartite Role Governance: ", "Dedicated workspaces for Administrators, Teaching Faculty (Class Teachers & Subject Teachers), and Enrolled Students."),
-        ("Mathematical Reliability: ", "Enforces zero timetable overlaps via atomic server checks, an O(1) auto-scheduler, strict 1-Class-Teacher attendance ownership, and collision-free top-down grade promotion."),
-        ("Audit-Ready Deliverables: ", "Instant UTF-8 CSV and print-ready landscape PDF exports for compliance sheets and weekly schedules."),
-    ], font_size=14, space_after=12)
-
-    add_card(s3, 7.55, 1.32, 5.18, 1.22, "Multi-School Architecture",
-             "Switch between multiple schools from the top header with isolated rosters, hours, period lengths & Lunch Break configs.", accent=NAVY, bg=COBALT_SOFT)
-    add_card(s3, 7.55, 2.74, 5.18, 1.22, "Architectural Academic Studio UI",
-             "Collapsible (64px) & drag-resizable (188–340px) sidebar, Ctrl+K Command Palette, paginated tables & password eye toggles.", accent=COBALT, bg=BG_SOFT)
-    add_card(s3, 7.55, 4.16, 5.18, 1.22, "Zero-Clash Scheduling & Rollover",
-             "Drag-and-drop Mon–Sun visual canvas paired with sub-500ms auto-generation and atomic year-end cohort advancement.", accent=TEAL, bg=TEAL_SOFT)
-    add_card(s3, 7.55, 5.58, 5.18, 1.22, "Verified Production Engineering",
-             "Backed by 11 automated API integration tests (100% pass), strict TypeScript checks, and live 1280×800 browser audits.", accent=GOLD, bg=GOLD_SOFT)
-
-    # ==========================================================
-    # SLIDE 4: PROBLEM STATEMENT
-    # ==========================================================
-    s4 = prs.slides.add_slide(blank)
-    add_chrome(s4, "Problem Statement", "Five critical gaps in manual registers and legacy school management tools", 4)
-
-    cards_s4 = [
-        ("1. Unchecked Timetable Double-Booking",
-         ["Manual grid edits allow one teacher to be assigned to two parallel classes simultaneously.",
-          "Lacks break-window enforcement and real-time conflict feedback during schedule updates."], CRIMSON),
-        ("2. Weak Attendance Accountability",
-         ["Absence of homeroom ownership rules lets unauthorized staff overwrite another class's roll-call.",
-          "Leadership lacks a live daily radar showing submitted vs. pending classes."], GOLD),
-        ("3. Fragmented Portals & Password Control",
-         ["Students cannot independently inspect verified routines, Class Teachers, or attendance history.",
-          "Incomplete password self-service and delayed revocation for blocked/inactive faculty."], COBALT),
-        ("4. Collision-Prone Annual Grade Promotion",
-         ["Promoting Grade 1 -> 2 while Grade 2 still holds roll numbers causes E11000 crashes & cohort mixing.",
-          "Graduating final-year students often erases historical attendance or leaves orphan records."], PLUM),
-    ]
-    coords = [(0.60, 1.32), (6.80, 1.32), (0.60, 4.15), (6.80, 4.15)]
-    for (ct, cb, col), (cx, cy) in zip(cards_s4, coords):
-        add_card(s4, cx, cy, 5.93, 2.52, ct, cb, accent=col, bg=BG_SOFT, title_size=15, body_size=13)
-
-    # ==========================================================
-    # SLIDE 5: OBJECTIVES & TARGET ROLES
-    # ==========================================================
-    s5 = prs.slides.add_slide(blank)
-    add_chrome(s5, "Project Objectives & Role Hierarchy", "Strict server-enforced RBAC across four institutional personas", 5)
-
-    roles = [
-        ("School Admin", NAVY, COBALT_SOFT, [
-            "Governs schools, classes, subjects, staff & rosters",
-            "Builds & auto-generates conflict-free timetables",
-            "Monitors daily attendance compliance & trends",
-            "Runs individual/batch promotions & Year Rollover",
-            "Resets Teacher/Student passwords & blocks staff",
-        ]),
-        ("Class Teacher", TEAL, TEAL_SOFT, [
-            "Assigned to at most ONE homeroom class (DB unique)",
-            "Exclusive authority to mark daily roll-call",
-            "Inspects own class student profiles & history",
-            "Views weekly teaching grid & exports class CSV/PDF",
-            "Manages personal contact & self-changes password",
-        ]),
-        ("Subject Teacher", GOLD, GOLD_SOFT, [
-            "Authenticates via Admin-issued email/Employee ID",
-            "Views personal weekly schedule across all classes",
-            "Exports personal timetable in CSV & PDF formats",
-            "Blocked (403) from taking class attendance",
-            "Manages unified table-view Profile & password",
-        ]),
-        ("Student Portal", PLUM, BG_SOFT, [
-            "Signs in via auto-issued Student ID or email",
-            "Views class details, Class Teacher & room info",
-            "Views filterable Class Routine + CSV/PDF export",
-            "Tracks complete personal Attendance History",
-            "Graduated Alumni cleanly blocked (403) post-passout",
-        ]),
-    ]
-    for i, (rname, rcol, rbg, rlist) in enumerate(roles):
-        x = 0.55 + i * 3.12
-        add_rect(s5, x, 1.30, 2.94, 5.45, fill_rgb=rbg, border_rgb=BORDER, border_pt=1.0, rounded=True)
-        add_rect(s5, x, 1.30, 2.94, 0.52, fill_rgb=rcol)
-        add_textbox(s5, x + 0.08, 1.38, 2.78, 0.36, rname, font_size=14.5, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
-        add_bullets(s5, x + 0.12, 1.94, 2.70, 4.65, rlist, font_size=11.5, space_after=8)
-
-    # ==========================================================
-    # SLIDE 6: METHODOLOGY, TECH STACK & GANTT TIMELINE
-    # ==========================================================
-    s6 = prs.slides.add_slide(blank)
-    add_chrome(s6, "Proposed Methodology & Work Plan", "Full-stack MERN + TypeScript engineering executed over a 16-week iterative lifecycle", 6)
-
-    add_card(s6, 0.55, 1.25, 4.65, 1.72, "Frontend Studio Stack",
-             ["React 18.3 + TypeScript 5.7 + Vite 6.2",
-              "Tailwind CSS + Radix UI + cmdk + Sonner",
-              "@dnd-kit + GSAP Flip + Motion + jsPDF"], accent=COBALT, title_size=13.5, body_size=11.5)
-    add_card(s6, 0.55, 3.12, 4.65, 1.72, "Backend API & Domain Services",
-             ["Node.js ESM + Express 4.21 + Zod 3.24",
-              "JWT Auth + bcryptjs + Helmet + RBAC Guards",
-              "Conflict, Auto-Schedule & Rollover Services"], accent=NAVY, title_size=13.5, body_size=11.5)
-    add_card(s6, 0.55, 4.99, 4.65, 1.72, "Database & QA Methodology",
-             ["MongoDB + Mongoose 8.13 Partial Indexes",
-              "Node Native Test Runner (11 Integration Suites)",
-              "Strict tsc --noEmit + Live E2E Browser Audits"], accent=TEAL, title_size=13.5, body_size=11.5)
-
-    add_fitted_image(s6, os.path.join(DIAG_DIR, "fig_1_1_gantt_chart.png"), 5.40, 1.25, 7.38, 5.46)
-
-    # ==========================================================
-    # SLIDE 7: THREE-TIER SYSTEM ARCHITECTURE
-    # ==========================================================
-    s7 = prs.slides.add_slide(blank)
-    add_chrome(s7, "System Architecture", "Decoupled three-tier client-server design isolating domain solvers and RBAC guards", 7)
-    add_fitted_image(s7, os.path.join(DIAG_DIR, "fig_4_1_system_architecture.png"), 0.55, 1.18, 12.23, 5.72)
-
-    # ==========================================================
-    # SLIDE 8: DATA FLOW DIAGRAMS (LEVEL 0 & LEVEL 1)
-    # ==========================================================
-    s8 = prs.slides.add_slide(blank)
-    add_chrome(s8, "Data Flow Diagrams (Level 0 & Level 1)", "Context boundary and process decomposition across seven persistent data stores", 8)
-    add_fitted_image(s8, os.path.join(DIAG_DIR, "fig_4_2_dfd_level0.png"), 0.45, 1.24, 5.85, 5.10)
-    add_textbox(s8, 0.45, 6.42, 5.85, 0.36, "Fig. 4.2 — Level 0 Context Diagram (4 External Actors)",
-                font_size=11, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
-
-    add_fitted_image(s8, os.path.join(DIAG_DIR, "fig_4_3_dfd_level1.png"), 6.50, 1.24, 6.38, 5.10)
-    add_textbox(s8, 6.50, 6.42, 6.38, 0.36, "Fig. 4.3 — Level 1 Process Decomposition (Processes 1.0–7.0 & Stores D1–D7)",
-                font_size=11, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
-
-    # ==========================================================
-    # SLIDE 9: DATABASE SCHEMA & ER DIAGRAM
-    # ==========================================================
-    s9 = prs.slides.add_slide(blank)
-    add_chrome(s9, "Database Design & ER Diagram", "7 normalized MongoDB collections enforced with compound and partial unique indexes", 9)
-
-    add_fitted_image(s9, os.path.join(DIAG_DIR, "fig_4_4_er_diagram.png"), 0.50, 1.20, 8.75, 5.65)
-    add_card(s9, 9.45, 1.24, 3.35, 2.65, "Key Integrity Invariants",
-             ["1 Class Teacher per class via partial unique index on ClassRoom",
-              "Active-only roll index on Student so Alumni never block roll #s",
-              "Unique AttendanceRecord per (classId, date)"], accent=TEAL, title_size=13, body_size=11)
-    add_card(s9, 9.45, 4.10, 3.35, 2.75, "Lifetime History & Security",
-             ["Attendance queried by entries.studentId across all years",
-              "Embedded promotionHistory[] records every grade shift",
-              "passwordHash excluded by default (select: false)"], accent=CRIMSON, title_size=13, body_size=11)
-
-    # ==========================================================
-    # SLIDE 10: ALGORITHMIC INNOVATIONS
-    # ==========================================================
-    s10 = prs.slides.add_slide(blank)
-    add_chrome(s10, "Core Algorithmic Innovations", "Sub-second O(1) Auto-Scheduling and Collision-Free Atomic Academic Year Rollover", 10)
-
-    add_fitted_image(s10, os.path.join(DIAG_DIR, "fig_4_5_algorithm_flowchart.png"), 0.50, 1.18, 8.75, 5.70)
-    add_card(s10, 9.45, 1.24, 3.35, 2.68, "Auto-Scheduler Highlights",
-             ["Interval overlap rule: A_start < B_end AND B_start < A_end",
-              "Dense Uint8Array bitmaps -> O(1) clash test",
-              "MRV ordering + 1-hop swap repair (< 500 ms)",
-              "Custom hours, 15–180 min slots & Lunch Break"], accent=COBALT, bg=COBALT_SOFT, title_size=13, body_size=10.8)
-    add_card(s10, 9.45, 4.12, 3.35, 2.75, "Year Rollover Highlights",
-             ["Snapshots all cohorts upfront -> zero double-jump",
-              "Temporary __STAGE_<id> rolls prevent E11000",
-              "Final class graduates cleanly to Alumni archive",
-              "Auto-advances academicSession (2026-27 -> 27-28)"], accent=CRIMSON, bg=BG_SOFT, title_size=13, body_size=10.8)
-
-    # ==========================================================
-    # SLIDE 11: LIVE RESULTS (1/3) — OVERVIEW & SCHEDULE STUDIO
-    # ==========================================================
-    s11 = prs.slides.add_slide(blank)
-    add_chrome(s11, "Live Results (1/3): Overview & Schedule Studio",
-               "Real-time attendance compliance radar paired with visual drag-and-drop weekly timetabling", 11)
-
-    add_fitted_image(s11, os.path.join(SHOT_DIR, "fig_7_2_overview.png"), 0.50, 1.24, 6.05, 4.35)
-    add_card(s11, 0.50, 5.72, 6.05, 1.15, "Admin Command Overview",
-             "Tracks active classes, teachers, students, 7-day attendance trends, and paginated daily Class Teacher compliance.", accent=NAVY, title_size=12.5, body_size=10.8)
-
-    add_fitted_image(s11, os.path.join(SHOT_DIR, "fig_7_3_schedule.png"), 6.78, 1.24, 6.05, 4.35)
-    add_card(s11, 6.78, 5.72, 6.05, 1.15, "Visual Schedule Studio Canvas",
-             "Mon–Sun calendar dates, draggable teacher dock with weekly loads, live crimson conflict alerts, Auto-Generate & CSV/PDF export.", accent=COBALT, title_size=12.5, body_size=10.8)
-
-    # ==========================================================
-    # SLIDE 12: LIVE RESULTS (2/3) — ATTENDANCE & CLASS PROMOTION
-    # ==========================================================
-    s12 = prs.slides.add_slide(blank)
-    add_chrome(s12, "Live Results (2/3): Attendance & Class Promotion",
-               "Streamlined daily roll-call inspection alongside individual, batch & year-end student promotion", 12)
-
-    add_fitted_image(s12, os.path.join(SHOT_DIR, "fig_7_4_attendance.png"), 0.50, 1.24, 6.05, 4.35)
-    add_card(s12, 0.50, 5.72, 6.05, 1.15, "Attendance Command Center",
-             "Consolidated class selector showing Taken/Pending counts, accurate pending 0-present summaries, and UTF-8 CSV export.", accent=TEAL, title_size=12.5, body_size=10.8)
-
-    add_fitted_image(s12, os.path.join(SHOT_DIR, "fig_7_5_students_roster.png"), 6.78, 1.24, 6.05, 4.35)
-    add_card(s12, 6.78, 5.72, 6.05, 1.15, "Students Roster, Alumni & Year Rollover",
-             "Active/Alumni tabs, multi-select batch promotion bar, per-row Promote action, overflow menu & header Year Rollover button.", accent=CRIMSON, title_size=12.5, body_size=10.8)
-
-    # ==========================================================
-    # SLIDE 13: LIVE RESULTS (3/3) — STUDENT PORTAL & AUTH/PROFILE
-    # ==========================================================
-    s13 = prs.slides.add_slide(blank)
-    add_chrome(s13, "Live Results (3/3): Student Portal & Auth",
-               "Dedicated student academic portal and unified table-view profile & password management", 13)
-
-    add_fitted_image(s13, os.path.join(SHOT_DIR, "fig_7_6_student_portal.png"), 0.50, 1.24, 6.05, 4.35)
-    add_card(s13, 0.50, 5.72, 6.05, 1.15, "Dedicated Student Dashboard",
-             "Table-view overview showing Class & Room, Class Teacher contact, Attendance Summary, filterable Routine & History.", accent=PLUM, title_size=12.5, body_size=10.8)
-
-    add_fitted_image(s13, os.path.join(SHOT_DIR, "fig_7_1_login.png"), 6.78, 1.24, 6.05, 4.35)
-    add_card(s13, 6.78, 5.72, 6.05, 1.15, "Multi-Role Auth & Password Self-Service",
-             "Supports Email, Employee ID & Student ID login with password visibility toggles; all 5 password change/reset flows verified.", accent=GOLD, title_size=12.5, body_size=10.8)
-
-    # ==========================================================
-    # SLIDE 14: TESTING, VERIFICATION & PERFORMANCE BENCHMARKS
-    # ==========================================================
-    s14 = prs.slides.add_slide(blank)
-    add_chrome(s14, "Testing, Verification & Benchmarks", "Automated backend regression suite, strict TypeScript checks, and live browser audits", 14)
-
-    kpis = [
-        ("11 / 11", "Backend Integration Tests", "0 failed · 0 skipped", TEAL),
-        ("< 500 ms", "School Auto-Schedule", "0 hard overlaps verified", COBALT),
-        ("0 Errors", "TypeScript & Vite Build", "2,765 modules bundled", NAVY),
-        ("0 px", "Desktop Table Overflow", "0 JS / HTTP >= 400 errors", PLUM),
-    ]
-    for i, (val, lbl, sub, col) in enumerate(kpis):
-        x = 0.55 + i * 3.12
-        add_rect(s14, x, 1.26, 2.94, 1.48, fill_rgb=BG_SOFT, border_rgb=BORDER, border_pt=1.0, rounded=True)
-        add_rect(s14, x, 1.26, 2.94, 0.10, fill_rgb=col)
-        add_textbox(s14, x + 0.1, 1.46, 2.74, 0.52, val, font_size=26, bold=True, color=col, align=PP_ALIGN.CENTER)
-        add_textbox(s14, x + 0.1, 2.02, 2.74, 0.30, lbl, font_size=12.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
-        add_textbox(s14, x + 0.1, 2.34, 2.74, 0.28, sub, font_size=10.5, color=MUTED, align=PP_ALIGN.CENTER)
-
-    # Compact verified coverage matrix
-    tbl_shape = s14.shapes.add_table(7, 3, Inches(0.55), Inches(3.00), Inches(12.23), Inches(3.82))
+def add_table(slide, x, y, w, h, headers, rows, col_widths, font_size=12):
+    tbl_shape = slide.shapes.add_table(1 + len(rows), len(headers), Inches(x), Inches(y), Inches(w), Inches(h))
     tbl = tbl_shape.table
-    tbl.columns[0].width = Inches(3.20)
-    tbl.columns[1].width = Inches(7.23)
-    tbl.columns[2].width = Inches(1.80)
+    for i, cw in enumerate(col_widths):
+        tbl.columns[i].width = Inches(cw)
 
-    headers = ["Verification Domain", "Validated Scenarios & Invariants", "Result"]
-    rows = [
-        ("Auth & Password Flows", "Email/ID login, blocked/deactivated/graduated 403, all 5 change/reset flows", "PASS"),
-        ("Schedule Conflict & Auto-Gen", "Cross-class teacher 409, intra-class 409, 45-min slots & Lunch Break exclusion", "PASS"),
-        ("Strict Attendance RBAC", "1-class-per-teacher enforcement, Subject Teacher & Student 403 blocks", "PASS"),
-        ("Student Portal & Profile", "Dedicated Student Dashboard API, table-view profiles & strict staff-route RBAC", "PASS"),
-        ("Class Promotion & Rollover", "Roll conflict auto-fix, batch graduate, Alumni archive, top-down rollover & session++", "PASS"),
-        ("Exports & Live Browser UI", "UTF-8 BOM CSV, jsPDF timetables, collapsible/resizable sidebar, 1280×800 audit", "PASS"),
-    ]
-    for c, h in enumerate(headers):
+    for c, h_txt in enumerate(headers):
         cell = tbl.cell(0, c)
         cell.fill.solid()
         cell.fill.fore_color.rgb = NAVY
         cell.vertical_anchor = MSO_ANCHOR.MIDDLE
         p = cell.text_frame.paragraphs[0]
-        p.alignment = PP_ALIGN.CENTER if c == 2 else PP_ALIGN.LEFT
+        p.alignment = PP_ALIGN.LEFT
         r = p.add_run()
-        r.text = h
+        r.text = h_txt
         r.font.name = "Calibri"
-        r.font.size = Pt(12)
+        r.font.size = Pt(font_size)
         r.font.bold = True
         r.font.color.rgb = WHITE
 
-    for r_idx, row in enumerate(rows, start=1):
-        for c, val in enumerate(row):
-            cell = tbl.cell(r_idx, c)
+    for r_i, row in enumerate(rows, start=1):
+        for c_i, val in enumerate(row):
+            cell = tbl.cell(r_i, c_i)
             cell.fill.solid()
-            cell.fill.fore_color.rgb = BG_SOFT if r_idx % 2 == 0 else WHITE
+            cell.fill.fore_color.rgb = ROW_ALT if r_i % 2 == 0 else WHITE
             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
             p = cell.text_frame.paragraphs[0]
-            p.alignment = PP_ALIGN.CENTER if c == 2 else PP_ALIGN.LEFT
+            p.alignment = PP_ALIGN.CENTER if val == "PASS" else PP_ALIGN.LEFT
             r = p.add_run()
-            r.text = val
+            r.text = str(val)
             r.font.name = "Calibri"
-            r.font.size = Pt(11.5)
-            r.font.bold = (c in (0, 2))
-            r.font.color.rgb = TEAL if c == 2 else (NAVY if c == 0 else INK)
+            r.font.size = Pt(font_size - 0.5)
+            r.font.bold = (c_i == 0 or val == "PASS")
+            r.font.color.rgb = GREEN if val == "PASS" else (BLACK if c_i == 0 else DARK_TEXT)
+    return tbl_shape
 
-    # ==========================================================
-    # SLIDE 15: ADVANTAGES, LIMITATIONS, FUTURE SCOPE & CONCLUSION
-    # ==========================================================
-    s15 = prs.slides.add_slide(blank)
-    add_chrome(s15, "Advantages, Future Scope, Conclusion & References",
-               "Institutional impact, roadmap ahead, and key academic citations", 15)
 
-    add_card(s15, 0.55, 1.24, 3.90, 3.65, "Key Advantages",
-             ["Mathematically clash-free visual & automated scheduling",
-              "Strict Class Teacher attendance accountability",
-              "Zero-collision top-down Year Rollover & Alumni archive",
-              "Clean tripartite portals with unified Profile & CSV/PDF exports"],
-             accent=TEAL, bg=TEAL_SOFT, title_size=14, body_size=11.5)
+def build_official_amity_ppt():
+    # Load official Amity PPT Guidelines template directly so Slide Master, Amity Logo,
+    # Half-Yellow/Half-Black header line, and Navy bottom line are 100% authentic!
+    prs = Presentation(TEMPLATE_PPTX)
 
-    add_card(s15, 4.70, 1.24, 3.90, 3.65, "Limitations & Future Scope",
-             ["Fee billing & payroll deferred to v2 microservice",
-              "Exam marks entry & automated PDF report cards",
-              "Real-time SMS / WhatsApp absence alerts for parents",
-              "Biometric/RFID integration & offline-first PWA sync"],
-             accent=COBALT, bg=COBALT_SOFT, title_size=14, body_size=11.5)
+    # Remove the 4 sample slides cleanly while preserving the official Slide Master & Layouts
+    while len(prs.slides) > 0:
+        delete_slide(prs, len(prs.slides) - 1)
 
-    add_card(s15, 8.85, 1.24, 3.93, 3.65, "Key References",
-             ["Pillay, N.: School Timetabling Research, Ann. OR (2014)",
-              "Sandhu, R.S. et al.: RBAC Models, IEEE Computer (1996)",
-              "Russell & Norvig: AI — A Modern Approach, 4th edn.",
-              "RFC 7519 (JWT), bcrypt (USENIX), MongoDB & React Docs"],
-             accent=GOLD, bg=GOLD_SOFT, title_size=14, body_size=11.0)
+    # Layout 1 ('1_Title Slide') inherits the official Amity Master (logo + yellow/black bar + bottom navy rule)
+    # with zero stray sample placeholders!
+    amity_layout = prs.slide_layouts[1]
 
-    # Conclusion & Thank You Banner
-    add_rect(s15, 0.55, 5.10, 12.23, 1.78, fill_rgb=NAVY, rounded=True)
-    add_rect(s15, 0.55, 5.10, 12.23, 0.08, fill_rgb=AMITY_YELLOW)
-    add_textbox(s15, 0.85, 5.26, 8.50, 1.48,
-                "Conclusion\nSchool Studio OS unifies academic governance, conflict-free timetabling, verifiable daily attendance, student self-service, and annual promotion into one tested, deployment-ready platform.",
-                font_size=13.5, bold=False, color=WHITE)
-    add_textbox(s15, 9.45, 5.36, 3.10, 1.30,
-                "THANK YOU\nQuestions & Live Demo",
-                font_size=20, bold=True, color=AMITY_YELLOW, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+    def new_slide():
+        return prs.slides.add_slide(amity_layout)
+
+    # ==============================================================
+    # SLIDE 1: TITLE SLIDE (Exact Amity PPT Guidelines Slide 1 Layout)
+    # ==============================================================
+    s1 = new_slide()
+    add_plain_text(
+        s1, 0.85, 1.65, 11.63, 0.90,
+        [
+            ("Gram School", 40, True, BLACK),
+        ],
+        align=PP_ALIGN.CENTER,
+        space_after=4,
+    )
+
+    # Left: Presented By (exact position matching tpl_slide_01)
+    add_plain_text(
+        s1, 0.50, 2.95, 5.20, 2.35,
+        [("Presented By", 20, True, BLACK)] + [(st, 17.5, False, BLACK) for st in STUDENTS],
+        align=PP_ALIGN.CENTER,
+        space_after=6,
+    )
+
+    # Right: Under the Supervision of (exact position matching tpl_slide_01)
+    add_plain_text(
+        s1, 7.60, 2.95, 5.10, 2.10,
+        [
+            ("Under the Supervision of", 20, True, BLACK),
+            ("Mr. Arvind Kumar Mishra", 18.5, False, BLACK),
+            ("Associate Professor", 17.5, False, BLACK),
+        ],
+        align=PP_ALIGN.CENTER,
+        space_after=8,
+    )
+
+    # Bottom Center: Department, University, Program & Date (exact position matching tpl_slide_01)
+    add_plain_text(
+        s1, 1.40, 5.55, 10.53, 1.15,
+        [
+            ("Amity Institute Of Information Technology, Patna", 20, False, BLACK),
+            ("BCA (Hons. with Research)  |  Session 2024–27", 17, False, DARK_TEXT),
+            ("05 December, 2026", 16, False, MUTED),
+        ],
+        align=PP_ALIGN.CENTER,
+        space_after=4,
+    )
+
+    # ==============================================================
+    # SLIDE 2: OUTLINE (Exact 11 Topics from PPT Guidelines.pptx)
+    # ==============================================================
+    s2 = new_slide()
+    add_title_heading(s2, "Outline", top=1.28)
+    add_bullet_box(
+        s2, 1.10, 2.08, 11.10, 4.75,
+        [
+            "Introduction",
+            "Problem Statement",
+            "Objectives",
+            "Methodology",
+            "Dataset Description",
+            "System Architecture (DFD, ER, Activity Diagram)",
+            "Results and Discussion",
+            "Advantages and Limitations",
+            "Future Scope",
+            "Conclusion",
+            "References",
+        ],
+        font_size=16.5,
+        space_after=6,
+        line_spacing=1.15,
+    )
+
+    # ==============================================================
+    # SLIDE 3: INTRODUCTION
+    # ==============================================================
+    s3 = new_slide()
+    add_title_heading(s3, "Introduction")
+    add_bullet_box(
+        s3, 0.95, 2.15, 11.40, 4.65,
+        [
+            ("Academic Operations Challenge: ", "K–12 schools and academies coordinate daily classes, faculty schedules, attendance registers, student profiles, and annual grade promotions across dozens of sections."),
+            ("Current Reality: ", "Most institutions rely on disconnected spreadsheets, paper attendance logs, and manual timetable drafts that break easily whenever a teacher or class changes."),
+            ("Proposed Solution — Gram School: ", "A full-stack MERN + TypeScript academic operating system built around precision scheduling, verified daily attendance, and clean institutional governance."),
+            ("Tripartite Role Design: ", "Provides dedicated, JWT-secured workspaces for Administrators, Teachers (Class Teachers & Subject Faculty), and Enrolled Students."),
+            ("Audit-Ready Outputs: ", "Delivers one-click UTF-8 CSV and print-ready landscape PDF exports for attendance registers, compliance logs, and weekly timetables."),
+        ],
+        font_size=16,
+        space_after=12,
+    )
+
+    # ==============================================================
+    # SLIDE 4: INTRODUCTION CONTD.. (Exact Amity Contd.. Convention)
+    # ==============================================================
+    s4 = new_slide()
+    add_title_heading(s4, "Introduction Contd..")
+    add_bullet_box(
+        s4, 0.95, 2.15, 11.40, 4.65,
+        [
+            ("Conflict-Proof Visual Scheduling: ", "Interactive Mon–Sun drag-and-drop Schedule Studio Canvas paired with an atomic 409 Conflict Engine and sub-500ms O(1) bitmap Auto-Schedule Generator."),
+            ("Strict Class Teacher Attendance Rule: ", "Database and API enforce a maximum of one homeroom class per Class Teacher; only that designated teacher can submit or update class roll-call."),
+            ("Dedicated Student Dashboard & Table Profiles: ", "Students inspect class details, Class Teacher contacts, class routines, and personal attendance history; all 3 roles manage contact details and passwords on a unified Profile page."),
+            ("Collision-Free Annual Grade Promotion: ", "Supports individual promotion, checkbox batch promotion/graduation, Alumni archiving, and atomic top-down school-wide Academic Year Rollover."),
+            ("Modern Studio Ergonomics: ", "Collapsible (64 px) and drag-resizable (188–340 px) sidebar, Ctrl+K Command Palette, pagination across all tables, and password visibility toggles."),
+        ],
+        font_size=16,
+        space_after=12,
+    )
+
+    # ==============================================================
+    # SLIDE 5: PROBLEM STATEMENT
+    # ==============================================================
+    s5 = new_slide()
+    add_title_heading(s5, "Problem Statement")
+    add_bullet_box(
+        s5, 0.95, 2.15, 11.40, 4.65,
+        [
+            ("1. Timetable Double-Booking Clashes: ", "Manual scheduling permits assigning one teacher to two classes during overlapping periods or scheduling two subjects simultaneously inside the same class."),
+            ("2. Unverified Attendance & Poor Compliance Visibility: ", "Without strict homeroom RBAC, unauthorized staff can overwrite registers, while principals lack a real-time view of submitted versus pending classes."),
+            ("3. Lack of Student Self-Service & Password Lifecycle Control: ", "Students lack direct visibility into routines, Class Teachers, and attendance records; legacy tools often fail to revoke blocked or graduated accounts immediately."),
+            ("4. Collision-Prone Academic Year Transitions: ", "Promoting Grade 1 to Grade 2 while Grade 2 still holds roll numbers causes duplicate-key (E11000) failures, accidental double-jumping, or erased attendance history."),
+            ("5. Cluttered & Rigid Interfaces: ", "Traditional school ERPs lack fast pagination, break-aware scheduling, keyboard shortcuts, and clean print-ready PDF/CSV reporting."),
+        ],
+        font_size=16,
+        space_after=12,
+    )
+
+    # ==============================================================
+    # SLIDE 6: OBJECTIVES
+    # ==============================================================
+    s6 = new_slide()
+    add_title_heading(s6, "Objectives")
+    add_bullet_box(
+        s6, 0.95, 2.15, 11.40, 4.65,
+        [
+            ("Multi-Role Security & Governance: ", "Enforce server-side JWT + bcrypt + Zod RBAC across Admin, Class Teacher, Subject Teacher, and Student roles with all 5 password change and Admin reset flows."),
+            ("Zero-Overlap Timetable Studio: ", "Implement drag-and-drop Mon–Sun scheduling with real-time clash alerts, atomic HTTP 409 server validation, custom period lengths (15–180 min), and Lunch Break exclusion."),
+            ("Sub-Second Automated Timetable Generation: ", "Design an O(1) typed-array occupancy bitmap solver using MRV ordering and 1-hop intra-class swap repair."),
+            ("Accountable Daily Attendance & Compliance Radar: ", "Enforce the 1-Class-Teacher invariant, track daily submission status (Taken vs. Pending), and compute 7-day attendance rates."),
+            ("Atomic Class Promotion & Alumni Archival: ", "Build individual/batch promotion and top-down Academic Year Rollover with automatic roll-conflict resolution and lifetime cross-class attendance retention."),
+        ],
+        font_size=16,
+        space_after=12,
+    )
+
+    # ==============================================================
+    # SLIDE 7: METHODOLOGY
+    # ==============================================================
+    s7 = new_slide()
+    add_title_heading(s7, "Methodology")
+    add_bullet_box(
+        s7, 0.65, 2.05, 5.55, 4.70,
+        [
+            ("Frontend Architecture: ", "React 18.3, TypeScript 5.7, Vite 6.2, Tailwind CSS, Radix UI primitives, @dnd-kit, GSAP Flip, Motion, cmdk, and jsPDF."),
+            ("Backend & Security: ", "Node.js ESM, Express 4.21, Zod 3.24 validation, JWT bearer tokens, bcryptjs hashing, and live DB status guards."),
+            ("Database & Indexing: ", "MongoDB + Mongoose 8.13 with partial unique indexes on ClassRoom (1 Class Teacher) and Student (active-only roll #)."),
+            ("Algorithmic Solvers: ", "Interval overlap rule (A_start < B_end AND B_start < A_end), Uint8Array bitmaps, and temporary roll-staging bulkWrites."),
+            ("Verification Strategy: ", "11 automated backend integration tests, strict tsc --noEmit, Vite build, and live 1280×800 browser E2E audits."),
+        ],
+        font_size=14,
+        space_after=9,
+    )
+    add_fitted_image(s7, os.path.join(DIAG_DIR, "fig_1_1_gantt_chart.png"), 6.35, 2.05, 6.45, 4.65,
+                     caption="16-Week NTCC Project Work Plan & Gantt Chart")
+
+    # ==============================================================
+    # SLIDE 8: DATASET DESCRIPTION
+    # ==============================================================
+    s8 = new_slide()
+    add_title_heading(s8, "Dataset Description")
+    add_bullet_box(
+        s8, 0.95, 2.02, 11.40, 1.45,
+        [
+            ("Operational Database & Seeded Campus Dataset: ", "MongoDB database (gram_school_db) structured into 7 normalized collections seeded with multi-school academic records (Oakridge Academy & Riverside Public School) for deterministic validation."),
+            ("Referential Integrity: ", "Compound and partial unique indexes guarantee zero duplicate roll numbers among active students while preserving graduated Alumni and historical attendance records."),
+        ],
+        font_size=14.5,
+        space_after=6,
+    )
+    add_table(
+        s8, 0.95, 3.52, 11.40, 3.20,
+        ["Collection", "Seeded Scope (Oakridge)", "Key Attributes & Enforced Constraints"],
+        [
+            ("Schools", "2 Institutions", "Working hours, slot duration (15–180m), Lunch Break window, academicSession"),
+            ("Users", "1 Admin + 6 Teachers", "Email/Employee ID, bcrypt passwordHash, role, status (active/blocked/deactivated)"),
+            ("ClassRooms", "4 Classes (Grade 1-A..4-A)", "Unique (schoolId, name, section); Partial Unique 1 Class Teacher per class"),
+            ("Subjects", "6 Core Subjects", "Unique code, 6-color spectrum token, weeklyTargetPeriods quota"),
+            ("Students", "36 Active (9 per class)", "Auto studentCode (OAK-GRADE1A-01), Active-only unique roll #, Alumni & promotionHistory[]"),
+            ("ScheduleSlots", "Recurring Mon–Sun Grid", "startMin/endMin integers, room, indexed by (schoolId, dayOfWeek, teacherId/classId)"),
+            ("AttendanceRecords", "Multi-day Roll Logs", "Unique (classId, date), entries[{studentId, status, note}], cross-class student history"),
+        ],
+        col_widths=[1.75, 2.35, 7.30],
+        font_size=11.5,
+    )
+
+    # ==============================================================
+    # SLIDE 9: SYSTEM ARCHITECTURE
+    # ==============================================================
+    s9 = new_slide()
+    add_title_heading(s9, "System Architecture")
+    add_fitted_image(s9, os.path.join(DIAG_DIR, "fig_4_1_system_architecture.png"), 0.70, 1.98, 11.93, 4.92,
+                     caption="Three-Tier Full-Stack System Architecture (React/TS -> Express/RBAC Services -> MongoDB)")
+
+    # ==============================================================
+    # SLIDE 10: SYSTEM ARCHITECTURE CONTD.. (DFD)
+    # ==============================================================
+    s10 = new_slide()
+    add_title_heading(s10, "System Architecture Contd.. (DFD)")
+    add_fitted_image(s10, os.path.join(DIAG_DIR, "fig_4_2_dfd_level0.png"), 0.50, 2.02, 5.95, 4.82,
+                     caption="Level 0 DFD (Context Diagram — 4 External Actors)")
+    add_fitted_image(s10, os.path.join(DIAG_DIR, "fig_4_3_dfd_level1.png"), 6.65, 2.02, 6.18, 4.82,
+                     caption="Level 1 DFD (Processes 1.0–7.0 & Data Stores D1–D7)")
+
+    # ==============================================================
+    # SLIDE 11: SYSTEM ARCHITECTURE CONTD.. (ER & Activity Diagram)
+    # ==============================================================
+    s11 = new_slide()
+    add_title_heading(s11, "System Architecture Contd.. (ER & Activity Flow)")
+    add_fitted_image(s11, os.path.join(DIAG_DIR, "fig_4_4_er_diagram.png"), 0.50, 2.02, 6.10, 4.82,
+                     caption="Entity-Relationship Diagram (7 MongoDB Collections)")
+    add_fitted_image(s11, os.path.join(DIAG_DIR, "fig_4_5_algorithm_flowchart.png"), 6.75, 2.02, 6.08, 4.82,
+                     caption="Activity / Process Flow: Auto-Scheduler & Atomic Rollover")
+
+    # ==============================================================
+    # SLIDE 12: RESULTS AND DISCUSSION (Admin Overview & Schedule Studio)
+    # ==============================================================
+    s12 = new_slide()
+    add_title_heading(s12, "Results and Discussion")
+    add_fitted_image(s12, os.path.join(SHOT_DIR, "fig_7_2_overview.png"), 0.55, 2.00, 6.00, 3.85,
+                     caption="Admin Command Overview & Attendance Compliance Radar")
+    add_fitted_image(s12, os.path.join(SHOT_DIR, "fig_7_3_schedule.png"), 6.78, 2.00, 6.00, 3.85,
+                     caption="Visual Drag-and-Drop Schedule Studio with Lunch Break")
+    add_bullet_box(
+        s12, 0.70, 5.95, 11.90, 0.95,
+        [
+            "Admin Overview aggregates live school compliance (2/4 classes submitted, 7-day trend) while Schedule Canvas enforces zero overlaps and supports sub-500ms Auto-Generation with Lunch Break exclusion.",
+        ],
+        font_size=13.5,
+        space_after=2,
+    )
+
+    # ==============================================================
+    # SLIDE 13: RESULTS AND DISCUSSION CONTD.. (Attendance & Promotion)
+    # ==============================================================
+    s13 = new_slide()
+    add_title_heading(s13, "Results and Discussion Contd..")
+    add_fitted_image(s13, os.path.join(SHOT_DIR, "fig_7_4_attendance.png"), 0.55, 2.00, 6.00, 3.85,
+                     caption="Attendance Command Center (Consolidated Class Selector)")
+    add_fitted_image(s13, os.path.join(SHOT_DIR, "fig_7_5_students_roster.png"), 6.78, 2.00, 6.00, 3.85,
+                     caption="Students Roster: Individual/Batch Promotion, Alumni & Rollover")
+    add_bullet_box(
+        s13, 0.70, 5.95, 11.90, 0.95,
+        [
+            "Consolidated Attendance selector eliminates duplicate class cards and reports exact pending counts; Students Roster enables 1-click promotion, checkbox batch graduation, and atomic top-down Year Rollover with 0 px overflow.",
+        ],
+        font_size=13.5,
+        space_after=2,
+    )
+
+    # ==============================================================
+    # SLIDE 14: RESULTS AND DISCUSSION CONTD.. (Student Portal & Verification)
+    # ==============================================================
+    s14 = new_slide()
+    add_title_heading(s14, "Results and Discussion Contd..")
+    add_fitted_image(s14, os.path.join(SHOT_DIR, "fig_7_6_student_portal.png"), 0.55, 2.02, 5.95, 4.70,
+                     caption="Dedicated Student Dashboard (Class Teacher, Routine & History)")
+    add_table(
+        s14, 6.72, 2.08, 6.05, 4.45,
+        ["Verification Suite", "Observed Benchmark", "Status"],
+        [
+            ("Backend API Tests", "11 / 11 passed (0 failed, 0 skipped)", "PASS"),
+            ("Password Flows (All 5)", "Admin/Teacher/Student self + Admin resets", "PASS"),
+            ("Auto-Schedule Speed", "< 500 ms school-wide, 0 clashes", "PASS"),
+            ("Class Promotion / Rollover", "Roll auto-fix, Alumni 403, session++", "PASS"),
+            ("TypeScript & Vite Build", "0 TS errors · 2,765 modules bundled", "PASS"),
+            ("Live 1280×800 E2E Audit", "0 JS errors · 0 HTTP >= 400 · 0 px clip", "PASS"),
+        ],
+        col_widths=[2.05, 3.10, 0.90],
+        font_size=11.5,
+    )
+
+    # ==============================================================
+    # SLIDE 15: ADVANTAGES AND LIMITATIONS
+    # ==============================================================
+    s15 = new_slide()
+    add_title_heading(s15, "Advantages and Limitations")
+
+    add_plain_text(s15, 0.70, 2.02, 5.70, 0.42, [("Advantages", 18, True, NAVY)], align=PP_ALIGN.LEFT, space_after=0)
+    add_bullet_box(
+        s15, 0.70, 2.50, 5.75, 4.25,
+        [
+            "Mathematically eliminates cross-class teacher and intra-class timetable overlaps on both client and server.",
+            "Enforces strict 1-Class-Teacher attendance ownership with real-time Admin Compliance Radar.",
+            "Handles complete student lifecycle: enrollment, Student Portal, individual/batch promotion, Alumni graduation, and atomic Year Rollover.",
+            "Unified table-view Profile management and all 5 password change/reset flows across Admin, Teacher & Student.",
+            "Clean, fast UI with collapsible/resizable sidebar, Ctrl+K Command Palette, pagination, and UTF-8 CSV / landscape PDF exports.",
+        ],
+        font_size=14.5,
+        space_after=9,
+    )
+
+    # Subtle vertical separator line between columns
+    sep = s15.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(6.62), Inches(2.05), Inches(0.015), Inches(4.55))
+    sep.fill.solid()
+    sep.fill.fore_color.rgb = BORDER
+    sep.line.fill.background()
+
+    add_plain_text(s15, 6.85, 2.02, 5.75, 0.42, [("Limitations", 18, True, NAVY)], align=PP_ALIGN.LEFT, space_after=0)
+    add_bullet_box(
+        s15, 6.85, 2.50, 5.75, 4.25,
+        [
+            "Financial accounting modules (fee invoicing, receipts, and staff payroll) are outside the current release boundary.",
+            "Automated external SMS / WhatsApp guardian alerts for student absences are not yet integrated.",
+            "Requires an active LAN or internet connection to communicate with the Express API and MongoDB server.",
+            "Biometric / RFID classroom hardware attendance readers are not natively linked in v1.",
+            "Examination mark-sheet grading and digital report-card generation are scheduled for the next phase.",
+        ],
+        font_size=14.5,
+        space_after=9,
+    )
+
+    # ==============================================================
+    # SLIDE 16: FUTURE SCOPE
+    # ==============================================================
+    s16 = new_slide()
+    add_title_heading(s16, "Future Scope")
+    add_bullet_box(
+        s16, 0.95, 2.15, 11.40, 4.65,
+        [
+            ("Examination & Digital Report Cards: ", "Add exam timetables, subject-wise faculty gradebooks, automated GPA calculation, and printable PDF report cards linked to promotion eligibility."),
+            ("Real-Time Guardian Notifications: ", "Integrate SMS, WhatsApp, and email alerts triggered automatically when a student is marked Absent or Late, or when schedules change."),
+            ("Fee Collection & Financial Ledger: ", "Introduce class-wise fee structures, installment tracking, online payment links, and automated receipt generation."),
+            ("Biometric / RFID & Smart-Card Attendance: ", "Sync physical classroom attendance terminals directly with the Attendance API to reduce daily roll-call effort further."),
+            ("Offline-First PWA & Multi-Language Support: ", "Add Service Worker + IndexedDB offline synchronization for low-connectivity regions alongside bilingual Hindi/English UI support."),
+        ],
+        font_size=16,
+        space_after=12,
+    )
+
+    # ==============================================================
+    # SLIDE 17: CONCLUSION
+    # ==============================================================
+    s17 = new_slide()
+    add_title_heading(s17, "Conclusion")
+    add_bullet_box(
+        s17, 0.95, 2.15, 11.40, 4.65,
+        [
+            ("Unified Academic Operating System: ", "Gram School consolidates multi-school governance, visual & automated timetabling, daily attendance compliance, student self-service, and annual class progression into one cohesive platform."),
+            ("Proven Algorithmic & Database Integrity: ", "Interval overlap checks, O(1) typed-array auto-scheduling, partial unique indexes, and temporary roll-staging guarantee zero double-bookings and collision-free Academic Year Rollovers."),
+            ("End-to-End Verification: ", "Validated across 11/11 automated backend integration tests, strict TypeScript compilation, production Vite builds (2,765 modules), and clean live desktop browser audits."),
+            ("Institutional Impact: ", "Reduces administrative scheduling time from hours to milliseconds while providing verifiable attendance accountability and transparent student access."),
+        ],
+        font_size=16,
+        space_after=14,
+    )
+
+    # ==============================================================
+    # SLIDE 18: REFERENCES
+    # ==============================================================
+    s18 = new_slide()
+    add_title_heading(s18, "References", top=1.28)
+    add_bullet_box(
+        s18, 0.90, 1.98, 11.53, 4.25,
+        [
+            "Pillay, N.: A survey of school timetabling research. Annals of Operations Research 218(1), 261–293 (2014).",
+            "Post, G., Kingston, J.H., et al.: XHSTT: an XML archive for high school timetabling problems in different countries. Annals of Operations Research 218(1), 295–301 (2014).",
+            "Sandhu, R.S., Coyne, E.J., Feinstein, H.L., Youman, C.E.: Role-based access control models. IEEE Computer 29(2), 38–47 (1996).",
+            "Russell, S., Norvig, P.: Artificial Intelligence: A Modern Approach. 4th edn. Pearson, Hoboken (2020).",
+            "Jones, M., Bradley, J., Sakimura, N.: JSON Web Token (JWT). RFC 7519, IETF (2015).",
+            "Provos, N., Mazieres, D.: A future-adaptable password scheme (bcrypt). USENIX Annual Technical Conference, pp. 81–91 (1999).",
+            "MongoDB & Mongoose Documentation: Partial Indexes & Aggregation Pipelines. https://www.mongodb.com/docs/manual/.",
+            "React 18, TypeScript, Express.js, Tailwind CSS, Radix UI & GSAP Official Documentation.",
+        ],
+        font_size=13.5,
+        space_after=7,
+        line_spacing=1.15,
+    )
+    add_plain_text(s18, 0.90, 6.28, 11.53, 0.50, [("Thank You — Questions & Live Demo", 20, True, NAVY)], align=PP_ALIGN.CENTER, space_after=0)
+
+    # Stamp clean slide numbers on Slides 2..N (keeping Slide 1 pure like official Amity template)
+    total = len(prs.slides)
+    for idx in range(2, total + 1):
+        add_slide_number(prs.slides[idx - 1], idx, total)
 
     prs.save(OUT_PPTX)
-    print("Saved Amity Presentation PPTX:", OUT_PPTX)
+    print(f"Saved official Amity-template PPTX ({total} slides):", OUT_PPTX)
 
 
 if __name__ == "__main__":
-    build_presentation()
+    build_official_amity_ppt()

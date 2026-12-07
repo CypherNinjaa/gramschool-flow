@@ -46,7 +46,7 @@ export function createApp() {
   app.get('/api/health', (_req, res) => {
     res.json({
       status: 'ok',
-      service: 'school-studio-api',
+      service: 'gram-school-api',
       timestamp: new Date().toISOString(),
     });
   });

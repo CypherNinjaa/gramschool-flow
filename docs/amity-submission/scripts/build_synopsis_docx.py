@@ -13,7 +13,7 @@ LOGO_PATH = os.path.join(BASE_DIR, "assets", "brand", "amity_logo_doc.png")
 DIAG_DIR = os.path.join(BASE_DIR, "assets", "diagrams")
 SHOT_DIR = os.path.join(BASE_DIR, "assets", "screenshots")
 PAGE_MAP_PATH = os.path.join(BASE_DIR, "assets", "page_map.json")
-OUT_DOCX = os.path.join(BASE_DIR, "School_Studio_OS_Synopsis_Amity_AIIT.docx")
+OUT_DOCX = os.path.join(BASE_DIR, "Gram_School_Synopsis_Amity_AIIT.docx")
 
 NAVY_HEX = "0F2942"
 COBALT_HEX = "1D4ED8"
@@ -25,10 +25,7 @@ NAVY_RGB = RGBColor(0x0F, 0x29, 0x42)
 BLACK_RGB = RGBColor(0x11, 0x18, 0x27)
 MUTED_RGB = RGBColor(0x47, 0x55, 0x69)
 
-PROJECT_TITLE = (
-    "SCHOOL STUDIO OS: AN ACADEMIC OPERATIONS, CONFLICT-FREE VISUAL "
-    "SCHEDULING & TRIPARTITE PORTAL SYSTEM"
-)
+PROJECT_TITLE = "GRAM SCHOOL"
 DEGREE_NAME = "BACHELOR OF COMPUTER APPLICATION (Hons. with Research)"
 SESSION = "2024–27"
 STUDENTS = [
@@ -77,7 +74,7 @@ DEFAULT_PAGES = {
     "f7_6": "27",
 }
 if os.path.exists(PAGE_MAP_PATH):
-    with open(PAGE_MAP_PATH, "r", encoding="utf-8") as f:
+    with open(PAGE_MAP_PATH, "r", encoding="utf-8-sig") as f:
         PAGES = {**DEFAULT_PAGES, **json.load(f)}
 else:
     PAGES = DEFAULT_PAGES
@@ -180,7 +177,7 @@ class AmityDocBuilder:
         hdr = sec.header
         hp = hdr.paragraphs[0]
         hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        hrun = hp.add_run("School Studio OS — NTCC Project Synopsis (AIIT, Amity University Patna)")
+        hrun = hp.add_run("Gram School — NTCC Project Synopsis (AIIT, Amity University Patna)")
         format_run(hrun, size=9.5, italic=True, color=MUTED_RGB)
         pBdr = parse_xml(
             f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="4" w:space="4" w:color="{BORDER_HEX}"/></w:pBdr>'
@@ -500,7 +497,7 @@ class AmityDocBuilder:
         self.add_body(
             "Our parents, being the source of inspiration and encouragement all the time, deserve our "
             "deepest indebtedness. We must also mention our friends and family who stood beside us as "
-            "a backbone throughout the design, engineering, and testing of School Studio OS.",
+            "a backbone throughout the design, engineering, and testing of Gram School.",
             line_spacing=1.5,
         )
         self._add_signature_block(include_guide=False)
@@ -571,7 +568,7 @@ class AmityDocBuilder:
             force_no_indent=True,
         )
         self.add_body(
-            "School Studio OS is a full-stack, studio-grade Academic Operations and Visual Scheduling platform "
+            "Gram School is a full-stack, studio-grade Academic Operations and Visual Scheduling platform "
             "engineered on the MERN + TypeScript stack (MongoDB, Mongoose 8.13, Express.js 4.21 ESM, React 18.3, "
             "TypeScript 5.7, Vite 6.2, Tailwind CSS, Radix UI, GSAP, and @dnd-kit). The platform unifies three "
             "strictly separated operational portals—Administrator, Teacher (Class Teacher and Subject Faculty), "
@@ -583,7 +580,7 @@ class AmityDocBuilder:
             line_spacing=1.5,
         )
         self.add_body(
-            "To eliminate timetable clashes mathematically, School Studio OS combines an interactive "
+            "To eliminate timetable clashes mathematically, Gram School combines an interactive "
             "drag-and-drop Mon–Sun Schedule Studio Canvas with an atomic interval-overlap Conflict Engine "
             "and a sub-second O(1) typed-array bitmap Auto-Schedule Generator utilizing Minimum Remaining "
             "Values (MRV) ordering, 1-hop intra-class swap repair, customizable period durations (15–180 min), "
@@ -591,8 +588,8 @@ class AmityDocBuilder:
             "Rollover and Individual/Batch Class Promotion Engine manages multi-grade student advancement, "
             "automatic roll-number conflict resolution, final-year Alumni graduation, and lifelong attendance "
             "history preservation. Verified through an automated 11-test backend integration suite (11/11 passing), "
-            "strict TypeScript compilation, production Vite bundling, and live end-to-end browser audits, School "
-            "Studio OS delivers an audit-ready, export-enabled (UTF-8 CSV and landscape PDF) institutional operating system.",
+            "strict TypeScript compilation, production Vite bundling, and live end-to-end browser audits, Gram "
+            "School delivers an audit-ready, export-enabled (UTF-8 CSV and landscape PDF) institutional operating system.",
             line_spacing=1.5,
         )
         p_kw = self.doc.add_paragraph()
@@ -636,7 +633,7 @@ class AmityDocBuilder:
         self.add_front_title("List of Tables")
         lot_rows = [
             ("Table 1.1", "16-Week NTCC Project Phase Plan and Milestone Deliverables", PAGES["t1_1"]),
-            ("Table 2.1", "Comparative Analysis of Existing School Management Systems vs. School Studio OS", PAGES["t2_1"]),
+            ("Table 2.1", "Comparative Analysis of Existing School Management Systems vs. Gram School", PAGES["t2_1"]),
             ("Table 3.1", "Four-Tier Role-Based Access Control (RBAC) Permission Matrix", PAGES["t3_1"]),
             ("Table 4.1", "MongoDB Collections, Core Attributes, and Partial Unique Index Constraints", PAGES["t4_1"]),
             ("Table 4.2", "Core RESTful API Endpoint Contract and Access Guards", PAGES["t4_2"]),
@@ -659,7 +656,7 @@ class AmityDocBuilder:
         self.add_front_title("List of Figures")
         lof_rows = [
             ("Fig. 1.1", "16-Week NTCC Project Work Plan and Gantt Chart", PAGES["f1_1"]),
-            ("Fig. 4.1", "School Studio OS — Three-Tier Full-Stack System Architecture", PAGES["f4_1"]),
+            ("Fig. 4.1", "Gram School — Three-Tier Full-Stack System Architecture", PAGES["f4_1"]),
             ("Fig. 4.2", "Level 0 Data Flow Diagram (Context Diagram)", PAGES["f4_2"]),
             ("Fig. 4.3", "Level 1 Data Flow Diagram (Process Decomposition & Data Stores D1–D7)", PAGES["f4_3"]),
             ("Fig. 4.4", "Entity-Relationship Diagram (7 MongoDB Collections & Cardinalities)", PAGES["f4_4"]),
@@ -701,7 +698,7 @@ class AmityDocBuilder:
             "frequently introduces duplicate roll numbers, lost attendance records, or accidental double-promotion."
         )
         self.add_body(
-            "School Studio OS was conceived to resolve these real-world academic management bottlenecks "
+            "Gram School was conceived to resolve these real-world academic management bottlenecks "
             "within a unified, high-craft web application. Designed around an 'Architectural Academic Studio' "
             "interface philosophy, it provides institutional administrators, teaching staff, and enrolled "
             "students with role-tailored workspaces backed by mathematical conflict prevention, strict "
@@ -744,7 +741,7 @@ class AmityDocBuilder:
 
         self.add_heading1("1.3 Objectives of the Project")
         self.add_body(
-            "The primary engineering objectives of School Studio OS are:"
+            "The primary engineering objectives of Gram School are:"
         )
         self.add_bullet(
             "Tripartite Multi-Role Governance: ",
@@ -818,7 +815,7 @@ class AmityDocBuilder:
         )
         self.add_figure(
             os.path.join(DIAG_DIR, "fig_1_1_gantt_chart.png"),
-            "Fig. 1.1. School Studio OS — 16-Week NTCC Project Work Plan and Gantt Chart.",
+            "Fig. 1.1. Gram School — 16-Week NTCC Project Work Plan and Gantt Chart.",
             width_in=5.9,
         )
         self.page_break()
@@ -872,14 +869,14 @@ class AmityDocBuilder:
             "or graduated credentials fail closed immediately."
         )
 
-        self.add_heading1("2.4 Comparative Analysis of Existing Systems vs. School Studio OS")
+        self.add_heading1("2.4 Comparative Analysis of Existing Systems vs. Gram School")
         self.add_body(
             "Table 2.1 contrasts widely observed manual/legacy approaches and commercial ERP suites "
-            "against the architectural capabilities implemented in School Studio OS."
+            "against the architectural capabilities implemented in Gram School."
         )
         self.add_table_with_caption(
-            "Table 2.1. Comparative Analysis of Existing School Management Approaches vs. School Studio OS.",
-            ["Evaluation Parameter", "Manual / Spreadsheets", "Generic Legacy ERP", "School Studio OS (Proposed)"],
+            "Table 2.1. Comparative Analysis of Existing School Management Approaches vs. Gram School.",
+            ["Evaluation Parameter", "Manual / Spreadsheets", "Generic Legacy ERP", "Gram School (Proposed)"],
             [
                 ("Timetable Conflict Detection", "Manual error-prone check", "Post-save warning only", "Real-time UI radar + atomic 409 server check"),
                 ("Automated Timetable Generation", "Not available", "Slow batch or paid add-on", "Sub-500ms O(1) bitmap MRV + Lunch Break support"),
@@ -900,7 +897,7 @@ class AmityDocBuilder:
         self.add_heading1("3.1 Feasibility Study")
         self.add_heading2("3.1.1 Technical Feasibility")
         self.add_body(
-            "School Studio OS is engineered using mature, open-source JavaScript/TypeScript technologies "
+            "Gram School is engineered using mature, open-source JavaScript/TypeScript technologies "
             "(Node.js ESM, Express 4.21, MongoDB/Mongoose 8.13, React 18.3, Vite 6.2, Tailwind CSS, and "
             "Radix UI). All scheduling, conflict-checking, PDF rendering (jsPDF), and year-end rollover "
             "algorithms run natively without external paid APIs or proprietary runtime dependencies, "
@@ -1010,7 +1007,7 @@ class AmityDocBuilder:
 
         self.add_heading1("4.1 High-Level Three-Tier System Architecture")
         self.add_body(
-            "School Studio OS adopts a decoupled three-tier client-server architecture separating "
+            "Gram School adopts a decoupled three-tier client-server architecture separating "
             "presentation, domain orchestration, and data persistence. The React 18 + TypeScript SPA "
             "communicates with the Node.js Express ESM backend exclusively over JSON REST endpoints "
             "authenticated by Bearer JWT headers. Domain logic—specifically timetable conflict detection, "
@@ -1019,7 +1016,7 @@ class AmityDocBuilder:
         )
         self.add_figure(
             os.path.join(DIAG_DIR, "fig_4_1_system_architecture.png"),
-            "Fig. 4.1. School Studio OS — Three-Tier Full-Stack System Architecture.",
+            "Fig. 4.1. Gram School — Three-Tier Full-Stack System Architecture.",
             width_in=5.9,
         )
 
@@ -1027,11 +1024,11 @@ class AmityDocBuilder:
         self.add_body(
             "Figure 4.2 depicts the Level 0 Context Diagram establishing system boundaries and primary "
             "information exchanges between the four external actors (School Admin, Class Teacher, Subject "
-            "Teacher, and Student) and Process 0.0 (School Studio OS)."
+            "Teacher, and Student) and Process 0.0 (Gram School)."
         )
         self.add_figure(
             os.path.join(DIAG_DIR, "fig_4_2_dfd_level0.png"),
-            "Fig. 4.2. Level 0 Data Flow Diagram (Context Diagram) of School Studio OS.",
+            "Fig. 4.2. Level 0 Data Flow Diagram (Context Diagram) of Gram School.",
             width_in=5.8,
         )
         self.add_body(
@@ -1058,7 +1055,7 @@ class AmityDocBuilder:
         )
         self.add_figure(
             os.path.join(DIAG_DIR, "fig_4_4_er_diagram.png"),
-            "Fig. 4.4. Entity-Relationship Diagram of School Studio OS (7 MongoDB Collections).",
+            "Fig. 4.4. Entity-Relationship Diagram of Gram School (7 MongoDB Collections).",
             width_in=5.95,
         )
 
@@ -1085,7 +1082,7 @@ class AmityDocBuilder:
 
         self.add_heading1("4.5 Process Logic and Algorithmic Flowcharts")
         self.add_body(
-            "Two core algorithmic engines distinguish School Studio OS from standard CRUD applications: "
+            "Two core algorithmic engines distinguish Gram School from standard CRUD applications: "
             "(A) the Conflict-Free O(1) Auto-Schedule Engine and (B) the Atomic Top-Down Academic Year "
             "Rollover Engine. All timetable slots store integer minute offsets (startMin, endMin) so any "
             "two periods [A_start, A_end) and [B_start, B_end) overlap if and only if A_start < B_end and "
@@ -1138,7 +1135,7 @@ class AmityDocBuilder:
 
         self.add_heading1("5.1 Programming Platform and Software Stack Features")
         self.add_body(
-            "School Studio OS is constructed on a unified TypeScript/JavaScript ecosystem that shares "
+            "Gram School is constructed on a unified TypeScript/JavaScript ecosystem that shares "
             "clean JSON contracts between the browser and Express API. Strict TypeScript compilation "
             "prevents type mismatches across domain interfaces (School, AuthUser, ClassRoom, StudentRecord, "
             "ScheduleSlot, and AttendanceRecord), while Zod enforces runtime schema validation at every "
@@ -1419,7 +1416,7 @@ class AmityDocBuilder:
 
         self.add_heading1("8.1 Conclusion and Expected Institutional Outcomes")
         self.add_body(
-            "School Studio OS successfully demonstrates how modern full-stack software engineering, "
+            "Gram School successfully demonstrates how modern full-stack software engineering, "
             "combinatorial scheduling heuristics, and strict Role-Based Access Control can transform "
             "everyday school administration from fragile manual spreadsheets into a unified, trustworthy "
             "operating platform. By combining conflict-proof visual scheduling, sub-second break-aware "
@@ -1428,7 +1425,7 @@ class AmityDocBuilder:
             "the platform solves the complete annual academic lifecycle end to end."
         )
         self.add_body(
-            "Institutions adopting School Studio OS gain immediate administrative deliverables: zero "
+            "Institutions adopting Gram School gain immediate administrative deliverables: zero "
             "double-booked classes or teachers, verifiable morning attendance compliance within seconds, "
             "transparent routine and attendance visibility for students, instant password and account "
             "lifecycle control, print-ready CSV/PDF reports, and risk-free annual grade promotion with "

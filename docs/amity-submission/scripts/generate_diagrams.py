@@ -114,7 +114,7 @@ def fig_1_1_gantt():
     ax.set_xticks(range(1, 17))
     ax.set_xticklabels([f"W{i}" for i in range(1, 17)], fontsize=8.5, color=SLATE_MID)
     ax.set_xlabel("NTCC Project Timeline (Weeks 1 – 16)", fontsize=9.5, fontweight="bold", color=NAVY, labelpad=8)
-    ax.set_title("School Studio OS — 16-Week Project Work Plan & Gantt Chart", fontsize=12.5, fontweight="bold", color=NAVY, pad=14)
+    ax.set_title("Gram School — 16-Week Project Work Plan & Gantt Chart", fontsize=12.5, fontweight="bold", color=NAVY, pad=14)
     ax.grid(axis="x", linestyle="--", alpha=0.55, color=SLATE_BORDER, zorder=0)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
@@ -132,7 +132,7 @@ def fig_4_1_architecture():
     ax.set_ylim(0, 1)
     ax.axis("off")
 
-    ax.text(0.5, 0.965, "School Studio OS — Three-Tier Full-Stack System Architecture",
+    ax.text(0.5, 0.965, "Gram School — Three-Tier Full-Stack System Architecture",
             ha="center", va="center", fontsize=13.5, fontweight="bold", color=NAVY)
 
     # Layer 1: Presentation Tier
@@ -218,7 +218,7 @@ def fig_4_2_dfd_level0():
     ax.set_ylim(0, 1)
     ax.axis("off")
 
-    ax.text(0.5, 0.95, "Level 0 Data Flow Diagram (Context Diagram) — School Studio OS",
+    ax.text(0.5, 0.95, "Level 0 Data Flow Diagram (Context Diagram) — Gram School",
             ha="center", va="center", fontsize=13, fontweight="bold", color=NAVY)
 
     # Central Process Circle
@@ -226,7 +226,7 @@ def fig_4_2_dfd_level0():
     ax.add_patch(circle)
     ax.plot([0.365, 0.635], [0.535, 0.535], color=COBALT, lw=1.3, zorder=5)
     ax.text(0.5, 0.57, "Process 0.0", ha="center", va="center", fontsize=9.2, fontweight="bold", color=COBALT, zorder=5)
-    ax.text(0.5, 0.455, "SCHOOL STUDIO OS\nAcademic Operations,\nScheduling & Portal\nManagement System",
+    ax.text(0.5, 0.455, "GRAM SCHOOL\nAcademic Operations,\nScheduling & Portal\nManagement System",
             ha="center", va="center", fontsize=8.5, fontweight="bold", color=NAVY, linespacing=1.3, zorder=5)
 
     # 4 External Entities (pushed cleanly to edges with open label corridors)
@@ -276,7 +276,7 @@ def fig_4_3_dfd_level1():
     ax.set_ylim(0, 1)
     ax.axis("off")
 
-    ax.text(0.5, 0.968, "Level 1 Data Flow Diagram (Process Decomposition) — School Studio OS",
+    ax.text(0.5, 0.968, "Level 1 Data Flow Diagram (Process Decomposition) — Gram School",
             ha="center", va="center", fontsize=13, fontweight="bold", color=NAVY)
 
     # Left External Actors
@@ -357,7 +357,7 @@ def fig_4_4_er_diagram():
     ax.set_ylim(0, 1)
     ax.axis("off")
 
-    ax.text(0.5, 0.965, "Entity-Relationship Diagram — School Studio OS (MongoDB Collections)",
+    ax.text(0.5, 0.965, "Entity-Relationship Diagram — Gram School (MongoDB Collections)",
             ha="center", va="center", fontsize=13.5, fontweight="bold", color=NAVY)
 
     def draw_entity(x, y, w, h, name, fields, color):
